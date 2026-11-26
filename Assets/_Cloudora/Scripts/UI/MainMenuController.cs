@@ -12,7 +12,7 @@ namespace Cloudora.UI
         private Text _coins, _lives, _status;
         private string _world; private int _level, _completed;
         private Action _onWorld,_onLifeAd;
-        private Func<bool> _sound,_haptics;private Action<bool> _setSound,_setHaptics;
+        private Func<bool> _sound,_haptics,_music;private Action<bool> _setSound,_setHaptics,_setMusic;
         private RawImage _background;
         private DesignPanel _fade;
         private Button _playButton;private int _availableLives=5;
@@ -28,10 +28,10 @@ namespace Cloudora.UI
             if(_completed!=completed){_completed=completed;RebuildControls();}
             if(_playButton){bool refill=lives<=0&&_level>5;_playButton.interactable=!refill||_onLifeAd!=null;_playButton.GetComponentInChildren<Text>().text=refill?"Can Kazan · +1":$"Oyna · Bölüm {_level}";}
         }
-        public static MainMenuController Create(Canvas canvas,string world,int level,Action onWorld,Func<bool> sound,Action<bool> setSound,Func<bool> haptics,Action<bool> setHaptics,Action onLifeAd=null)
+        public static MainMenuController Create(Canvas canvas,string world,int level,Action onWorld,Func<bool> sound,Action<bool> setSound,Func<bool> haptics,Action<bool> setHaptics,Action onLifeAd=null,Func<bool> music=null,Action<bool> setMusic=null)
         {
             var host=new GameObject("MainMenuController",typeof(RectTransform));host.transform.SetParent(canvas.transform,false);SafeAreaFitter.Attach(host);
-            var c=host.AddComponent<MainMenuController>();c._world=world;c._level=level;c._onWorld=onWorld;c._onLifeAd=onLifeAd;c._sound=sound;c._setSound=setSound;c._haptics=haptics;c._setHaptics=setHaptics;c.Build();
+            var c=host.AddComponent<MainMenuController>();c._world=world;c._level=level;c._onWorld=onWorld;c._onLifeAd=onLifeAd;c._sound=sound;c._setSound=setSound;c._haptics=haptics;c._setHaptics=setHaptics;c._music=music??(()=>true);c._setMusic=setMusic??(_=>{});c.Build();
             OpeningSplash.Create(()=>c!=null&&c._menu!=null);return c;
         }
         private void Build()
@@ -112,24 +112,27 @@ namespace Cloudora.UI
             if(_settings){_settings.gameObject.SetActive(true);return;}
             _settings=DesignUI.Screen(transform,"Settings");
             DesignUI.Panel(_settings,"Dim",0,0,390,1300,"#061725bb","#061725bb",0,"#00000000",0);
-            var panel=DesignUI.Panel(_settings,"Card",22,200,346,358);
+            var panel=DesignUI.Panel(_settings,"Card",22,200,346,455);
             panel.rectTransform.anchorMin=panel.rectTransform.anchorMax=panel.rectTransform.pivot=new Vector2(.5f,.5f);panel.rectTransform.anchoredPosition=Vector2.zero;
             _settings.gameObject.AddComponent<DesignModalFit>();_settings.gameObject.AddComponent<PanelPresence>();
             DesignUI.Label(panel.transform,"Ayarlar",24,23,230,34,25);
             DesignUI.SymbolButton(panel.transform,"Close",282,20,40,()=>_settings.gameObject.SetActive(false));
-            Toggle(panel.transform,"Ses",88,_sound,_setSound);
-            Toggle(panel.transform,"Titreşim",155,_haptics,_setHaptics);
-            Toggle(panel.transform,"Azaltılmış Hareket",222,()=>PlayerPrefs.GetInt("Cloudora.ReducedMotion",0)==1,v=>{PlayerPrefs.SetInt("Cloudora.ReducedMotion",v?1:0);PlayerPrefs.Save();});
-            DesignUI.Panel(panel.transform,"Divider",24,289,298,1,"#8faab333","#8faab333",0,"#00000000",0);
-            if(ReleaseConfiguration.HasSupportEmail)DesignUI.Button(panel.transform,"Destek",24,306,140,32,()=>Application.OpenURL("mailto:"+ReleaseConfiguration.Current.supportEmail));
-            if(ReleaseConfiguration.HasPrivacyPolicy)DesignUI.Button(panel.transform,"Gizlilik",180,306,142,32,()=>Application.OpenURL(ReleaseConfiguration.Current.privacyPolicyUrl));
-            if(!ReleaseConfiguration.HasSupportEmail&&!ReleaseConfiguration.HasPrivacyPolicy)DesignUI.Label(panel.transform,"CLOUDORA",24,308,298,22,11,DesignUI.Muted,TextAnchor.MiddleCenter);
+            DesignUI.Label(panel.transform,"SES",24,76,298,18,12,DesignUI.Muted);
+            Toggle(panel.transform,"Müzik",104,_music,_setMusic);
+            Toggle(panel.transform,"Ses Efektleri",171,_sound,_setSound);
+            DesignUI.Panel(panel.transform,"Sound divider",24,234,298,1,"#8faab333","#8faab333",0,"#00000000",0);
+            Toggle(panel.transform,"Titreşim",252,_haptics,_setHaptics);
+            Toggle(panel.transform,"Azaltılmış Hareket",319,()=>PlayerPrefs.GetInt("Cloudora.ReducedMotion",0)==1,v=>{PlayerPrefs.SetInt("Cloudora.ReducedMotion",v?1:0);PlayerPrefs.Save();});
+            DesignUI.Panel(panel.transform,"Divider",24,386,298,1,"#8faab333","#8faab333",0,"#00000000",0);
+            if(ReleaseConfiguration.HasSupportEmail)DesignUI.Button(panel.transform,"Destek",24,403,140,32,()=>Application.OpenURL("mailto:"+ReleaseConfiguration.Current.supportEmail));
+            if(ReleaseConfiguration.HasPrivacyPolicy)DesignUI.Button(panel.transform,"Gizlilik",180,403,142,32,()=>Application.OpenURL(ReleaseConfiguration.Current.privacyPolicyUrl));
+            if(!ReleaseConfiguration.HasSupportEmail&&!ReleaseConfiguration.HasPrivacyPolicy)DesignUI.Label(panel.transform,"CLOUDORA",24,405,298,22,11,DesignUI.Muted,TextAnchor.MiddleCenter);
         }
 
         private static void Toggle(Transform p,string title,float y,Func<bool> get,Action<bool> set)
         {
             DesignUI.Label(p,title,24,y,220,24,16);
-            DesignUI.Label(p,title=="Ses"?"Oyun içi sesler":title=="Titreşim"?"Dokunma geri bildirimi":"Hareketli efektleri sadeleştir",24,y+27,240,18,11,DesignUI.Muted);
+            DesignUI.Label(p,title=="Müzik"?"Arka plan müziği":title=="Ses Efektleri"?"Oyun içi sesler":title=="Titreşim"?"Dokunma geri bildirimi":"Hareketli efektleri sadeleştir",24,y+27,240,18,11,DesignUI.Muted);
             var status=DesignUI.Label(p,"",229,y,40,44,10,DesignUI.Muted,TextAnchor.MiddleRight);
             Button button=null;button=DesignUI.Icon(p,get()?"88c3d":"1603c",276,y+8,48,28,()=>{set(!get());button.GetComponent<RawImage>().texture=Resources.Load<Texture2D>("Design/"+(get()?"88c3d":"1603c"));status.text="";});
             // The visible switch is 28pt high; its row is the full 44pt touch target.

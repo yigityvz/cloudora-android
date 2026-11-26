@@ -109,7 +109,8 @@ namespace Cloudora.Puzzle
             RestoreFailState();
             _mainMenu = MainMenuController.Create(canvas, _currentLevel.worldId, _currentLevel.levelId, _worldScreen.Toggle,
                 () => _feedback.SoundEnabled, value => { _feedback.SoundEnabled = value; SaveProgress(); },
-                () => _feedback.HapticsEnabled, value => { _feedback.HapticsEnabled = value; SaveProgress(); }, WatchAdForLife);
+                () => _feedback.HapticsEnabled, value => { _feedback.HapticsEnabled = value; SaveProgress(); }, WatchAdForLife,
+                () => _feedback.MusicEnabled, value => _feedback.MusicEnabled = value);
         }
 
         private void OnApplicationPause(bool paused)
