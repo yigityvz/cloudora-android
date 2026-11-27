@@ -1,0 +1,139 @@
+using System;
+using System.Collections;
+using Cloudora.Puzzle;
+using Cloudora.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Cloudora.Sandbox
+{
+    // Bölge anlatımı: küçük bir tahtada hamleler kendi kendine oynar (Cloudora_v4.5.0_Sunum.html'deki IntroDemo akışı).
+    // Yapılamayan hamlede bulut sallanır; bitince baştan başlar. "Anladım, Oynayalım!" ile kapanır. Karma: yalnızca yazı.
+    public sealed class SandboxIntro : MonoBehaviour
+    {
+        public const float StartSeconds = 2.2f, SelectSeconds = .75f, StepSeconds = 2.7f, LoopSeconds = 1.6f;
+        private CloudContainerView _prefab;
+        private MoveAnimator _animator;
+        private RectTransform _root, _card, _boardRect;
+        private Text _title, _rule, _caption;
+        private GameObject _restart;
+        private SandboxBoardView _board;
+        private Coroutine _routine;
+        private SandboxRegion _region;
+        private Action _onClose;
+
+        public bool IsOpen => _root && _root.gameObject.activeSelf;
+        public string Caption => _caption ? _caption.text : "";
+        public SandboxBoardView Board => _board;
+
+        public static SandboxIntro Create(RectTransform parent, CloudContainerView prefab, MoveAnimator animator)
+        {
+            var root = DesignUI.Screen(parent, "Sandbox intro");
+            var intro = root.gameObject.AddComponent<SandboxIntro>();
+            intro._root = root; intro._prefab = prefab; intro._animator = animator;
+            DesignUI.Panel(root, "Dim", 0, 0, 390, 1300, "#061725cc", "#061725cc", 0, "#00000000", 0);
+            intro._card = DesignUI.Panel(root, "Card", 18, 90, 354, 566).rectTransform;
+            intro._title = DesignUI.Label(intro._card, "", 20, 18, 314, 32, 24, null, TextAnchor.MiddleCenter);
+            intro._rule = DesignUI.Label(intro._card, "", 20, 54, 314, 54, 13, DesignUI.Muted, TextAnchor.MiddleCenter);
+            intro._rule.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            var boardGo = new GameObject("Intro board", typeof(RectTransform), typeof(GridLayoutGroup));
+            intro._boardRect = (RectTransform)boardGo.transform; intro._boardRect.SetParent(intro._card, false);
+            intro._boardRect.anchorMin = intro._boardRect.anchorMax = new Vector2(0, 1); intro._boardRect.pivot = new Vector2(.5f, 1);
+            intro._boardRect.anchoredPosition = new Vector2(177, -138); intro._boardRect.sizeDelta = new Vector2(320, 250);
+            var grid = boardGo.GetComponent<GridLayoutGroup>(); grid.childAlignment = TextAnchor.MiddleCenter;
+            intro._board = SandboxBoardView.Attach(intro._boardRect, intro._card);
+
+            var captionPanel = DesignUI.Panel(intro._card, "Caption", 18, 404, 318, 76, "#0a2536", "#0a2536", 16, "#b6dde233", 1);
+            intro._caption = DesignUI.Label(captionPanel.transform, "", 12, 6, 294, 64, 16, DesignUI.White, TextAnchor.MiddleCenter);
+            intro._caption.horizontalOverflow = HorizontalWrapMode.Wrap;
+            // Düğme ve gölgesi birlikte gizlensin diye kapsayıcıda.
+            var restart = DesignUI.Rect(intro._card, "Restart", 18, 500, 110, 52);
+            DesignUI.Button(restart, "Baştan", 0, 0, 110, 46, () => intro.Restart());
+            intro._restart = restart.gameObject;
+            DesignUI.Button(intro._card, "Anladım, Oynayalım!", 136, 500, 200, 46, intro.Close, "gold");
+            root.gameObject.SetActive(false);
+            return intro;
+        }
+
+        public void Show(SandboxRegion region, Action onClose)
+        {
+            _region = region; _onClose = onClose;
+            _root.gameObject.SetActive(true); _root.SetAsLastSibling();
+            _title.text = region.Name; _rule.text = region.Rule;
+            bool animated = region.Demo != null;
+            _boardRect.gameObject.SetActive(animated); _restart.SetActive(animated);
+            if (animated) Restart();
+            else { StopRoutine(); _board.Clear(); _caption.text = region.Start; }
+        }
+
+        public void Restart()
+        {
+            StopRoutine();
+            if (_region?.Demo == null || !isActiveAndEnabled) return;
+            _routine = StartCoroutine(Play());
+        }
+
+        public void Close()
+        {
+            StopRoutine();
+            if (_board) _board.Clear();
+            if (_root) _root.gameObject.SetActive(false);
+            var close = _onClose; _onClose = null; close?.Invoke();
+        }
+
+        private void StopRoutine() { if (_routine != null) StopCoroutine(_routine); _routine = null; }
+
+        private void LayoutBoard(int count)
+        {
+            var grid = _boardRect.GetComponent<GridLayoutGroup>();
+            float gap = 8, width = Mathf.Min(46, (320 - gap * (count - 1)) / count);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = count;
+            grid.cellSize = new Vector2(width, Mathf.Min(170, width * 3.4f)); grid.spacing = new Vector2(gap, 0);
+        }
+
+        private IEnumerator Play()
+        {
+            while (true)
+            {
+                var s = SandboxRules.Create(_region.Demo);
+                LayoutBoard(s.Config.N);
+                _board.Build(s, _prefab, null);
+                _caption.text = _region.Start;
+                yield return new WaitForSecondsRealtime(StartSeconds);
+                for (int k = 0; k < _region.Steps.Length; k++)
+                {
+                    var step = _region.Steps[k];
+                    var views = _board.Views;
+                    views[step.From].SetSelected(true);
+                    yield return new WaitForSecondsRealtime(SelectSeconds);
+                    views[step.From].SetSelected(false);
+                    if (step.Try) views[step.To].PlayInvalidFeedback();
+                    else
+                    {
+                        int count = SandboxRules.CanMove(s, step.From, step.To);
+                        var type = s.Tubes[step.From][s.Tubes[step.From].Count - 1];
+                        var was = new bool[s.Config.N];
+                        for (int i = 0; i < was.Length; i++) was[i] = SandboxRules.Complete(s, i);
+                        if (_animator) yield return _animator.Animate(views[step.From], views[step.To], type, count);
+                        var r = SandboxRules.Move(s, step.From, step.To);
+                        _board.Sync();
+                        if (r != null)
+                        {
+                            if (r.Mirrored) _board.Pulse(step.To, new Color(.72f, .6f, 1f));
+                            foreach (int i in r.Shuffled) _board.Pulse(i, new Color(1f, .78f, .38f));
+                            foreach (int i in r.Milled) _board.Pulse(i, new Color(1f, .78f, .38f));
+                            if (r.Linked >= 0) _board.Pulse(r.Linked, new Color(.62f, .93f, 1f));
+                            foreach (int i in r.Dripped) _board.Pulse(i, new Color(.62f, .93f, 1f));
+                        }
+                        for (int i = 0; i < was.Length; i++) if (!was[i] && SandboxRules.Complete(s, i)) views[i].PlaySolvedFeedback();
+                    }
+                    _caption.text = $"{k + 1}/{_region.Steps.Length}  {step.Text}";
+                    yield return new WaitForSecondsRealtime(StepSeconds);
+                }
+                _caption.text = "Bir daha izleyelim. Baştan başlıyor...";
+                yield return new WaitForSecondsRealtime(LoopSeconds);
+            }
+        }
+    }
+}

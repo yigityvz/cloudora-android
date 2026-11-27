@@ -11,7 +11,7 @@ namespace Cloudora.UI
         private RectTransform _menu, _settings, _controls;
         private Text _coins, _lives, _status;
         private string _world; private int _level, _completed;
-        private Action _onWorld,_onLifeAd;
+        private Action _onWorld,_onLifeAd,_onTestArea;
         private Func<bool> _sound,_haptics,_music;private Action<bool> _setSound,_setHaptics,_setMusic;
         private RawImage _background;
         private DesignPanel _fade;
@@ -28,10 +28,10 @@ namespace Cloudora.UI
             if(_completed!=completed){_completed=completed;RebuildControls();}
             if(_playButton){bool refill=lives<=0&&_level>5;_playButton.interactable=!refill||_onLifeAd!=null;_playButton.GetComponentInChildren<Text>().text=refill?"Can Kazan · +1":$"Oyna · Bölüm {_level}";}
         }
-        public static MainMenuController Create(Canvas canvas,string world,int level,Action onWorld,Func<bool> sound,Action<bool> setSound,Func<bool> haptics,Action<bool> setHaptics,Action onLifeAd=null,Func<bool> music=null,Action<bool> setMusic=null)
+        public static MainMenuController Create(Canvas canvas,string world,int level,Action onWorld,Func<bool> sound,Action<bool> setSound,Func<bool> haptics,Action<bool> setHaptics,Action onLifeAd=null,Func<bool> music=null,Action<bool> setMusic=null,Action onTestArea=null)
         {
             var host=new GameObject("MainMenuController",typeof(RectTransform));host.transform.SetParent(canvas.transform,false);SafeAreaFitter.Attach(host);
-            var c=host.AddComponent<MainMenuController>();c._world=world;c._level=level;c._onWorld=onWorld;c._onLifeAd=onLifeAd;c._sound=sound;c._setSound=setSound;c._haptics=haptics;c._setHaptics=setHaptics;c._music=music??(()=>true);c._setMusic=setMusic??(_=>{});c.Build();
+            var c=host.AddComponent<MainMenuController>();c._world=world;c._level=level;c._onWorld=onWorld;c._onLifeAd=onLifeAd;c._sound=sound;c._setSound=setSound;c._haptics=haptics;c._setHaptics=setHaptics;c._music=music??(()=>true);c._setMusic=setMusic??(_=>{});c._onTestArea=onTestArea;c.Build();
             OpeningSplash.Create(()=>c!=null&&c._menu!=null);return c;
         }
         private void Build()
@@ -44,6 +44,12 @@ namespace Cloudora.UI
             DesignUI.Art(_menu,"5941f",51,93,288,112,true);
             DesignUI.ResourcesBar(_menu,out _coins,out _lives,out _status);
             DesignUI.SymbolButton(_menu,"Gear",330,21,40,ShowSettings);
+            if(_onTestArea!=null)
+            {
+                // Test Alanı (efe-sandbox): ana ilerlemeden ayrı deneme bölgeleri. Mor düğme, logonun altında.
+                var test=DesignUI.Button(_menu,"Test Alanı",120,214,150,40,()=>{Hide();_onTestArea();});test.name="Test Alanı";
+                var face=(DesignPanel)test.targetGraphic;face.Top=DesignUI.C("#9a72f0");face.Bottom=DesignUI.C("#6b44c9");face.Border=DesignUI.C("#d6c4ff88");face.SetAllDirty();
+            }
             _menu.gameObject.AddComponent<PanelPresence>();
             RebuildControls();
         }

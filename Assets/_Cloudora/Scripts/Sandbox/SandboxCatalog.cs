@@ -1,0 +1,111 @@
+namespace Cloudora.Sandbox
+{
+    public sealed class SandboxIntroStep
+    {
+        public int From, To;
+        public bool Try;      // denenir ama olmaz: bulut sallanır
+        public string Text;
+        public SandboxIntroStep(int from, int to, string text, bool attempt = false) { From = from; To = to; Text = text; Try = attempt; }
+    }
+
+    public sealed class SandboxRegion
+    {
+        public string Id, Name, Rule, Start;
+        public SandboxLevel Demo;           // null: anlatım animasyonsuz, yalnızca yazı (Karma)
+        public SandboxIntroStep[] Steps;
+    }
+
+    // Test Alanı'nın 16 bölgesi. Adlar, kural cümleleri ve anlatım adımları Cloudora_v4.5.0_Sunum.html'deki MECHS listesinden.
+    public static partial class SandboxCatalog
+    {
+        public const int LevelsPerRegion = 5;
+
+        public static readonly string[] RegionIds =
+        {
+            "steam", "dark", "frost", "tornado", "links", "karma", "sand", "prism",
+            "drizzle", "well", "seal", "thin", "mirror", "mill", "storm", "drip"
+        };
+
+        public static int RegionCount => RegionIds.Length;
+        public static SandboxRegion Region(int index) => Regions[index];
+        public static SandboxLevel Level(int region, int level) => GeneratedLevels[region][level];
+
+        private static SandboxLevel Demo(string tubes, SandboxProps props = null) =>
+            new SandboxLevel { Tubes = tubes.Split('/'), Props = props ?? new SandboxProps() };
+
+        private static SandboxIntroStep M(int a, int b, string text) => new(a, b, text);
+        private static SandboxIntroStep T(int a, int b, string text) => new(a, b, text, true);
+
+        private static readonly SandboxRegion[] Regions =
+        {
+            new() { Id = "steam", Name = "Sıcak Buhar",
+                Rule = "Turuncu buhar hep en üstte durur. Altındakine ulaşmak için önce buharı taşı.",
+                Start = "Buhar sıcaktır, hep yukarı çıkar.", Demo = Demo("aai/iii/aa"),
+                Steps = new[] { T(2, 0, "Güneşi buraya koyamazsın: üstte buhar var!"), M(0, 1, "Önce buharı öbür buhara taşı."), M(2, 0, "Şimdi güneşler buluştu. Tamam!") } },
+            new() { Id = "dark", Name = "Kara Bulut",
+                Rule = "Kara bulut kapalı bir kutu gibidir: içinden alırsın, içine koyamazsın.",
+                Start = "Soldaki koyu bulut kara bulut.", Demo = Demo("ba/aaa/bbb", new SandboxProps { Dark = new[] { 0 } }),
+                Steps = new[] { T(1, 0, "Kara buluta bir şey konmaz!"), M(0, 1, "Ama içinden alınır: güneş gitti."), M(0, 2, "Yağmur da gitti. Kara bulut boşaldı.") } },
+            new() { Id = "frost", Name = "Kırağı",
+                Rule = "Kar taneli buluta 3 hamle dokunmazsan donar. Bir bulut tamamlayınca buz erir.",
+                Start = "Rozetteki sayı: donmaya kaç hamle kaldı.", Demo = Demo("b/a/a/a/bbb/a", new SandboxProps { Frost = new[] { 0 } }),
+                Steps = new[] { M(1, 2, "Kar taneli buluta dokunmadın. Sayı 2'ye indi."), M(3, 2, "Hâlâ dokunmadın. Sayı 1!"), M(2, 1, "3 hamle oldu: bulut dondu!"),
+                    T(0, 4, "Donmuş buluta dokunulmaz."), M(5, 1, "Güneş bulutu tamamlandı, buz eridi!"), M(0, 4, "Artık yağmuru taşıyabilirsin. Bitti!") } },
+            new() { Id = "tornado", Name = "Hortum",
+                Rule = "Girdaplı buluta bir şey koyunca ya da alınca içi karışır. Hep aynı şekilde karışır.",
+                Start = "Soldaki bulutta girdap var.", Demo = Demo("abab/a/abb/", new SandboxProps { Tornado = new[] { 0 } }),
+                Steps = new[] { M(0, 2, "Yağmuru aldın, bulut karıştı. Güneşler üste çıktı!"), M(0, 1, "Güneşleri güneşe taşı."), M(2, 0, "Yağmurlar buluştu, tamam!"), M(1, 2, "Güneşler de tamam. Bitti!") } },
+            new() { Id = "links", Name = "Çift Yönlü Rüzgâr",
+                Rule = "Çizgiyle bağlı iki bulut birlikte eser: birinden taşıyınca öbürü de aynı havayı gönderir.",
+                Start = "İlk iki bulut birbirine bağlı.", Demo = Demo("ba/ba/aa/bb", new SandboxProps { Links = new[] { 0, 1 } }),
+                Steps = new[] { M(0, 2, "Birinci buluttan güneş taşıdın. Bağlı bulut da güneşini gönderdi!"), M(0, 3, "Yağmurda da aynısı oldu. İki hamlede bitti!") } },
+            new() { Id = "karma", Name = "Karma",
+                Rule = "Öğrenilenler bir arada: Buhar, Kara Bulut, Kırağı, Hortum ve Bağlı Bulutlar aynı tahtada.",
+                Start = "Önceki bölgelerin kuralları burada birlikte geçerli.", Demo = null, Steps = new SandboxIntroStep[0] },
+            new() { Id = "sand", Name = "Kum Fırtınası",
+                Rule = "Kum ağırdır: her buluta konur ama hemen dibe çöker. Bulutta kumdan başka şey kalmayınca alınır.",
+                Start = "Kahverengi bloklar kum.", Demo = Demo("jjb/bbb/aaa/ja/j"),
+                Steps = new[] { M(4, 3, "Kumu güneşin üstüne koydun. Kum dibe çöktü, güneş yine üstte!"), M(3, 2, "Güneşi alıp güneş bulutunu tamamla."),
+                    M(0, 1, "Yağmuru da yağmura taşı."), M(3, 0, "Bulutta sadece kum kaldı, artık alınır. Kumlar buluştu!") } },
+            new() { Id = "prism", Name = "Prizma Damla",
+                Rule = "Prizma sihirli bir damladır: ilk değdiği havanın rengini alır.",
+                Start = "Elmas desenli bloklar prizma.", Demo = Demo("aaa/bbb/k/k"),
+                Steps = new[] { M(2, 0, "Prizmayı güneşlerin üstüne koydun: güneş oldu!"), M(1, 3, "Yağmurları prizmanın üstüne döktün: prizma yağmur oldu!") } },
+            new() { Id = "drizzle", Name = "Çisenti Bulutu",
+                Rule = "Damla rozetli buluttan her seferinde sadece 1 hava alınır.",
+                Start = "Soldaki bulutta damla rozeti var.", Demo = Demo("baaa/a/bbb", new SandboxProps { Drizzle = new[] { 0 } }),
+                Steps = new[] { M(0, 1, "3 güneş var ama sadece 1 tanesi aktı."), M(0, 1, "Bir tane daha."), M(0, 1, "Ve sonuncusu. Güneş tamam!"), M(0, 2, "Yağmur da tamam. Bitti!") } },
+            new() { Id = "well", Name = "Yağmur Kuyusu",
+                Rule = "Kuyuya bir şey konur ama içinden hiçbir şey alınmaz.",
+                Start = "Soldaki boş bulut kuyu.", Demo = Demo("/baa/baa/bb", new SandboxProps { Well = new[] { 0 } }),
+                Steps = new[] { M(1, 0, "İki güneşi kuyuya koydun."), T(0, 3, "Kuyudan geri alamazsın!"), M(2, 0, "İki güneş daha: kuyu doldu, tamam!"),
+                    M(1, 3, "Yağmuru yağmura taşı."), M(2, 3, "Son yağmur da geldi. Bitti!") } },
+            new() { Id = "seal", Name = "Mühürlü Bulut",
+                Rule = "Kilitli bulut, kilidin üstündeki renkte bir bulut tamamlanınca açılır.",
+                Start = "Soldaki bulutun kilidinde güneş var.", Demo = Demo("bbb/aaa/ab/", new SandboxProps { Seal = new[] { new[] { 0, 0 } } }),
+                Steps = new[] { T(2, 0, "Kilitli buluta koyamazsın!"), M(2, 3, "Yağmuru boş buluta koy."), M(2, 1, "Güneş bulutu tamamlandı: kilit açıldı!"), M(3, 0, "Artık yağmuru koyabilirsin. Bitti!") } },
+            new() { Id = "thin", Name = "İnce Bulut",
+                Rule = "İnce bulut sadece 2 hava alır. Geçici park yeridir, sonunda boş kalmalı.",
+                Start = "Soldaki bulutun yarısı kapalı: ince bulut.", Demo = Demo("/abb/baaa/b", new SandboxProps { Thin = new[] { 0 } }),
+                Steps = new[] { M(1, 0, "İki yağmuru ince buluta park ettin. Doldu!"), T(3, 0, "Üçüncüsü sığmaz!"), M(2, 1, "Güneşleri birleştir: tamam!"),
+                    M(0, 2, "Park ettiğin yağmurları geri çıkar."), M(3, 2, "Son yağmur. Bitti!") } },
+            new() { Id = "mirror", Name = "Ayna Bulut",
+                Rule = "Ayna buluta bir şey girince bulut ters döner: alttaki üste gelir.",
+                Start = "Soldaki bulut ayna. En altta bir güneş saklı.", Demo = Demo("ab/b/aaa/bb", new SandboxProps { Mirror = new[] { 0 } }),
+                Steps = new[] { M(1, 0, "Aynaya yağmur koydun, bulut ters döndü: saklı güneş üste çıktı!"), M(0, 2, "Güneşi güneşe taşı: tamam!"), M(3, 0, "Yağmurlar da buluştu. Bitti!") } },
+            new() { Id = "mill", Name = "Değirmen Bulutu",
+                Rule = "Değirmen buluta dokununca en alttaki hava en üste çıkar.",
+                Start = "Soldaki bulut değirmen.", Demo = Demo("ba/a/bbb/aa", new SandboxProps { Mill = new[] { 0 } }),
+                Steps = new[] { M(1, 0, "Güneş koydun, değirmen döndü: alttaki yağmur üste çıktı!"), M(0, 2, "Yağmuru yağmura taşı: tamam!"), M(3, 0, "Güneşler de buluştu. Bitti!") } },
+            new() { Id = "storm", Name = "Fırtına Sayacı",
+                Rule = "Şimşek rozetli bulutu, rozetteki hamle bitmeden tamamla. Yetişmezse bölüm biter.",
+                Start = "Rozet: 3 hamlen var.", Demo = Demo("aab/bbb/aa", new SandboxProps { Storm = new[] { new[] { 0, 3 } } }),
+                Steps = new[] { M(0, 1, "Önce üstteki yağmuru al. 2 hamle kaldı."), M(2, 0, "Güneşleri getir: şimşekli bulut yetişti!") } },
+            new() { Id = "drip", Name = "Sağanak",
+                Rule = "Yağmur rozetli bulut her 3 hamlede bir, üstündeki havayı çizgiyle bağlı buluta damlatır.",
+                Start = "Soldaki bulut, çizgiyle bağlı buluta damlatır.", Demo = Demo("bba/aaa/ccb/c/b/c", new SandboxProps { Drip = new[] { new[] { 0, 1 } }, Every = 3 }),
+                Steps = new[] { M(2, 4, "1. hamle. Damlaya 2 hamle var."), M(2, 3, "2. hamle. Damlaya 1 hamle var."),
+                    M(5, 3, "3. hamle: damla düştü, güneş bulutu kendi kendine tamamlandı!"), M(4, 0, "Yağmurlar buluştu. Bitti!") } },
+        };
+    }
+}

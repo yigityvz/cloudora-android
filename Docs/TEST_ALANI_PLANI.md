@@ -1,0 +1,53 @@
+# Test Alanı — uygulama planı (dal `efe-sandbox`)
+
+Kaynak: Efe'nin `Cloudora_v4.5.0_Sunum.html` dosyası (kural modeli, bölüm üretici ve 15 mekanik anlatımı).
+İstek (2026-11-27, Efe): ana oyunun algoritmasına ve ilk 100 bölümüne dokunmadan, ana ekrana "Test Alanı" düğmesi; 16 bölge × 5 bölüm.
+
+## Dallar
+
+| Dal | İçerik |
+|---|---|
+| `efe-prod` | v4.1 + ses efektleri + döngülü müzik + Ayarlar'da SES bölümü. Final ürün. |
+| `efe-sandbox` | `efe-prod` + Test Alanı. Mekanikler burada denenir; beğenilenler sonra tek tek `efe-prod`'a taşınır. |
+
+## Kararlar (Efe, 2026-11-27)
+
+- Prod tabanı: v4.1 + ses/müzik.
+- Görünüm: ana oyunun cam tüpleri, sıvısı ve uçuş animasyonları. Bu yüzden `WeatherType` listesine Buhar, Kum, Prizma eklenir (yalnızca bu dalda).
+- Her bölgenin başında animasyonlu anlatım.
+
+## 16 bölge
+
+HTML'deki 16 bölge: 15 mekanik + Karma.
+
+1. Sıcak Buhar · 2. Kara Bulut · 3. Kırağı · 4. Hortum · 5. Çift Yönlü Rüzgâr · 6. Karma
+7. Kum Fırtınası · 8. Prizma Damla · 9. Çisenti Bulutu · 10. Yağmur Kuyusu · 11. Mühürlü Bulut
+12. İnce Bulut · 13. Ayna Bulut · 14. Değirmen Bulutu · 15. Fırtına Sayacı · 16. Sağanak
+
+Her bölge 5 bölüm, sıra Kolay → Çok Zor. Toplam 80 bölüm.
+
+## Ana oyunla sınır
+
+- `PuzzleController`, `PuzzleSolver`, `V41LevelBuilder`, `V3LevelData.Generated.cs`, ekonomi, can, kayıt şeması 2: değişmez.
+- Test Alanı kendi kural modelini (`Scripts/Sandbox/SandboxRules.cs`) ve kendi çözücüsünü kullanır. Kurallar HTML'deki modelin birebir aktarımıdır.
+- Test Alanı ilerlemesi ayrı tutulur (`PlayerPrefs`, `cloudora.sandbox.*`). Coin, can, reklam ve analitik yok. "Yeniden Dene" bedava.
+- Ana oyunun ortak görünüm kodu yalnızca yeni türleri çizecek kadar genişletilir: `WeatherType`, `CloudContainerView.GetColor`, `WeatherGlyph`, `WeatherMotionLibrary`, `VesselCompletionFlourish`.
+- Kum (8) ve Prizma (9), ana çözücünün 3 bitlik tür kodlamasına sığmaz. Ana 100 bölümde bu türler yoktur; ana çözücüye hiç verilmez.
+
+## Fazlar
+
+1. **Kural modeli ve çözücü** — `SandboxRules` (saf C#). Testler önce: HTML'deki 15 anlatımın her adımı birebir aynı sonucu vermeli (yapılamayan hamle reddedilir, yapılan hamle anlatılan durumu üretir).
+2. **Bölümler** — HTML üreticisinin aktarımı; Editor batch ile sabit tohumlardan 80 bölüm üretilip veri dosyasına yazılır. Testler: her bölüm çözülebilir, mekanik çözümde gerçekten devrede, başlangıçta tamamlanmış tüp yok.
+3. **Görsel türler** — Buhar, Kum, Prizma için renk, sembol, uçuş ve tamamlama efekti.
+4. **Test Alanı ekranı** — ana menü düğmesi, 16 bölgelik liste, oyun ekranı (ana oyunun tüpleri), rozetler ve bağ çizgileri, Geri Al, Yeniden Dene, kazanma/kaybetme paneli, sonraki bölüm.
+5. **Animasyonlu anlatım** — HTML'deki adımlar ve cümleler; "Anladım, Oynayalım!" ile kapanır; duraklat menüsünden tekrar izlenir.
+6. **Doğrulama** — tam EditMode testleri, ekran önizlemeleri, `EfeRelease.md` kaydı, yerel commit (push Efe'nin onayıyla).
+
+## Durum (2026-11-27 03:04 +03)
+
+Faz 1–5 tamam, Faz 6 doğrulama: EditMode 225 / 224 / 0 / 1; Play Mode elle oynama, APK ve cihaz denenmedi.
+
+## HTML'de görülen tutarsızlıklar
+
+- Karma metni "159–160 dördü birden" diyor; üretici kodu en fazla 3 mekanik seçiyor. Kod esas alınır.
+- HTML'deki Kırağı anlatım tahtasında 6 tüpün dördü tek elemanlı; kapasite 4 ile uyumlu, sorun yok.

@@ -110,6 +110,7 @@ namespace Cloudora.Puzzle
         private static readonly Vector2[] StarPoints={Vector2.up,new(.22f,.22f),Vector2.right,new(.22f,-.22f),Vector2.down,new(-.22f,-.22f),Vector2.left,new(-.22f,.22f)};
         private static readonly Vector2[] BoltPoints={new(-.05f,1.1f),new(-.65f,-.1f),new(-.08f,-.1f),new(-.3f,-1.05f),new(.65f,.28f),new(.12f,.28f)};
         private static readonly Vector2[] EssencePoints={Vector2.up,Vector2.right*.72f,Vector2.down,Vector2.left*.72f};
+        private static readonly Vector2[] PrismPoints={new(-.45f,.85f),new(.45f,.85f),new(.85f,.3f),new(0,-1),new(-.85f,.3f)};
         private static readonly Color[] Spectrum={new Color32(255,106,125,255),new Color32(255,184,92,255),new Color32(255,226,114,255),new Color32(113,232,173,255),new Color32(117,212,255,255),new Color32(183,145,255,255)};
         public Vector2 Point(float t)
         {
@@ -182,6 +183,15 @@ namespace Cloudora.Puzzle
                     }Star(vh,p+new Vector2(r*1.1f,r*.65f),r*.25f,c);break;
                 case WeatherMotionStyle.Lightning:Fan(vh,p,r,c,BoltPoints);break;
                 case WeatherMotionStyle.Rainbow:Star(vh,p,r*.75f,new Color(1,1,1,c.a));break;
+                case WeatherMotionStyle.Steam:
+                    for(int row=-1;row<=1;row++)for(int j=0;j<5;j++)
+                    {
+                        float y0=-r+j*r*.4f,y1=y0+r*.4f;
+                        UIShapes.Line(vh,p+new Vector2(row*r*.5f+Mathf.Sin(j*1.3f+spin*3)*r*.14f,y0),p+new Vector2(row*r*.5f+Mathf.Sin((j+1)*1.3f+spin*3)*r*.14f,y1),r*.12f,c);
+                    }break;
+                case WeatherMotionStyle.Sand:
+                    Disc(vh,p+new Vector2(-.45f,-.3f)*r,r*.28f,c);Disc(vh,p+new Vector2(.42f,-.32f)*r,r*.25f,c);Disc(vh,p+new Vector2(0,.38f)*r,r*.3f,c);break;
+                case WeatherMotionStyle.Prism:Fan(vh,p,r,c,PrismPoints);break;
                 default:Fan(vh,p,r,c,EssencePoints);break;
             }
         }

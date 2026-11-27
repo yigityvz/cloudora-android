@@ -4,6 +4,21 @@ Efe'nin ayrı çalışma kopyasında (dal `efe-ses`, taban `main@072606c`) yapı
 
 ---
 
+## 2026-11-27 03:04 +03 — Test Alanı: 16 bölge x 5 bölüm (dal efe-sandbox; commit yerel, push yok)
+- **Kullanıcı:** Cloudora_v4.5.0_Sunum.html'deki özellikler; uygulama iki dalda (prod ve sandbox); sandbox'ta ana oyunun algoritmasına ve ilk 100 bölüme dokunmadan ana ekranda "Test Alanı" düğmesi, 16 mekanik için 5'er bölüm; kural dosyalarına tam uyum; gamedev-skills/awesome-gamedev-agent-skills reposunu kullan.
+- **Dallar:** ses işi `50ada11` olarak commit'lendi; `efe-ses` → `efe-prod`; `efe-sandbox` aynı noktadan açıldı. Git kimliği yer tutucu (`Adın Soyadın`); push öncesi Efe'ye sorulacak, commit değiştirilmedi.
+- **Kararlar (Efe):** prod = v4.1 + ses/müzik; görünüm ana oyunun tüpleri; her bölgede animasyonlu anlatım.
+- **Gamedev reposu:** yerel kopya (23 Kasım) GitHub `c6ca6c4` ile aynı (yalnızca satır sonu farkı). Uygulanan: `puzzle` (saf veri model, her bölüm çözücüyle doğrulanır, önce öğret sonra sına), `level-design` (zorluk sırası), `unity-csharp-scripting` (.meta, batch test).
+- **Kural modeli:** `Scripts/Sandbox/SandboxRules.cs`, HTML modelinin birebir aktarımı (Hortum karışımı HTML'deki sayısal kodlarla). 17 test: HTML'deki 15 anlatımın her adımı, çözücü, kopya bağımsızlığı. İlk koşuda 17/17.
+- **Bölümler:** `Editor/Sandbox/SandboxLevelGenerator.cs` (HTML üreticisinin aktarımı; renk havuzu 0-5: Buz rengi oyunda yok, Gökkuşağı ana oyunda joker) → `SandboxLevelData.Generated.cs` (elle düzenlenmez). Zorluk sırası 0,0,1,2,2; tohum bölge*1000+1'den. En kısa çözümler: buhar 7-14, kara 6-15, kırağı 8-17, hortum 8-16, bağlı 8-15, karma 7-13, kum 6-13, prizma 8-14, çisenti 8-16, kuyu 8-16, mühür 7-13, ince 9-17, ayna 8-17, değirmen 7-15, fırtına 8-16, sağanak 7-13.
+- **Görsel türler (ortak kod):** `WeatherType` +Steam, Sand, Prism; renk, sembol (buhar dalgası, kum saati, elmas), uçuş stili, tamamlama efekti (Prizma = Gökkuşağı efekti). Kum ve Prizma ana çözücünün 3 bitine sığmaz; ana 100 bölümde yoklar.
+- **Ekran:** ana menüde mor "Test Alanı" düğmesi; 16 bölgelik liste; ana oyunun cam tüpleri ve uçuş animasyonu; rozetler (KİLİT + mühür rengi, KIRAĞI n, DONDU, FIRTINA n, SAĞANAK n, KARA, HORTUM, ÇİSENTİ, KUYU, İNCE, AYNA, DEĞİRMEN, BAĞLI), bağ ve damla çizgileri, Geri Al, Yeniden Dene (bedava), Nasıl Oynanır?, kazanma/kaybetme paneli (fırtına ve hamle kalmadı). İlerleme `PlayerPrefs cloudora.sandbox.*`; kayıt şeması 2, coin, can, reklam, analitik değişmedi.
+- **Anlatım:** HTML'deki adımlar ve cümleler, kendi kendine oynar; yapılamayan hamle sallanır; döngü; "Anladım, Oynayalım!". Karma yalnızca yazı (HTML'deki gibi).
+- **Doğrulama:** tam EditMode 225 / 224 / 0 / 1 (atlanan: elle ölçüm). Sonrasında yalnızca anlatım kartı boyu ve "Baştan" düğmesi kapsayıcısı değişti; Test Alanı + menü + ses testleri yeniden 29/29. Ekran önizlemesi `Editor/Sandbox/SandboxPreview.cs` → `Logs/SandboxPreview/` (13 görsel) incelendi.
+- **Metin değişikliği:** Prizma anlatımı "Yıldızlı bloklar prizma." → "Elmas desenli bloklar prizma." (sembol elmas çizildi). Onay bekliyor.
+- **Bildirilen tutarsızlıklar:** Karma metni "dördü birden" diyor, üretici en çok 3 mekanik seçiyor (kod esas alındı). Kum bölgesinde 3. bölüm 13 hamle, 4-5. bölümler 10 hamle (tüp çok, çözüm kısa).
+- **Denenmeyen:** Play Mode'da elle oynama, APK, Android cihaz.
+
 ## 2026-11-27 01:35 +03 — Son hal masaüstüne klasör olarak kopyalandı
 - **Kullanıcı:** "oyunun son halini masaüstüne klasörle".
 - **Hedef:** masaüstünde `Cloudora_v4.1_ses-muzik_2026-11-27` (68 MB). Kopyalanan: proje dosyaları ve `.git` (dal `efe-ses`). Kopyalanmayan: `Library`, `Logs`, `Temp`, `UserSettings` (Unity bunları yeniden üretir).

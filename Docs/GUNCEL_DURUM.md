@@ -2,6 +2,11 @@
 
 **24 Kasım 2026: Yiğit'in son kararıyla güncel taban Bahadır'ın dalıdır.** Kaynak `yigityvz/cloudora-android/cloudora-bahadir@5a838a104cdce93e342c353c930288e08099ceab`; ekip için hedef **aynı reponun `main` dalı**. Bu aktarımda oyun/Editor/test/varlık/paket/ayar dosyaları değiştirilmez. Önceki `cloudora-yigit@cc04e5e` ve `cloudora-ios@1ee4334` iOS referansları artık Android main için zorunlu ürün tabanı değildir.
 
+## Efe dalları (2026-11-27)
+
+- `efe-prod`: bu belgedeki v4.1 + ses efektleri, döngülü müzik, Ayarlar'da SES bölümü.
+- `efe-sandbox`: `efe-prod` + ana menüde **Test Alanı** (16 bölge x 5 bölüm, kendi kural modeli `Scripts/Sandbox`, ilerleme `PlayerPrefs cloudora.sandbox.*`). Ana kampanya, ekonomi ve kayıt şeması bu dalda da aynıdır. Ayrıntı: `Docs/TEST_ALANI_PLANI.md`, `EfeRelease.md`.
+
 ## Belge önceliği
 
 Güncel kullanıcı görevi → bu dosya → gerçek kod ve ilgili testler → [V41_TASARIM](V41_TASARIM.md) ve [v4.1 görsel harita](V41_BOLUM_HARITASI.html) → tarihsel kayıtlar. Çelişkiyi bildir; başka sürümü kendiliğinden geri getirme. `PROJE_HAFIZASI`, `ClaudoraRelease`, `crVersion` kronolojidir. Eski iOS Ay60/Shuffle16/erken çözümsüzlük anlatımı ve V3'teki101+/13 dünya ifadeleri bugünkü ürün kuralı değildir.
