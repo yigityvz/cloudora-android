@@ -37,6 +37,7 @@ namespace Cloudora.Sandbox
         public SandboxState State => _state;
         public SandboxBoardView Board => _board;
         public bool IsIntroOpen => _intro && _intro.IsOpen;
+        public bool IsBusy => _busy;
 
         public static SandboxScreen Create(Canvas canvas, CloudContainerView prefab, GameFeedbackService feedback, Action onExit)
         {
@@ -183,7 +184,16 @@ namespace Cloudora.Sandbox
             _subtitle.text = $"Bölge {region + 1} - Bölüm {level + 1} / {SandboxCatalog.LevelsPerRegion}";
             RefreshRule();
             RefreshButtons();
-            if (intro) _intro.Show(meta, null);
+            // Buhar/kum varsa bölüm başında yerine gider (anlatım açıksa kapanınca).
+            if (intro) _intro.Show(meta, () => { if (_state != null) StartCoroutine(Opening()); });
+            else StartCoroutine(Opening());
+        }
+
+        private IEnumerator Opening()
+        {
+            _busy = true; RefreshButtons();
+            yield return _board.SettleOpening();
+            _busy = false; RefreshButtons();
         }
 
         private void RefreshButtons() => _undoButton.interactable = _undo.Count > 0 && !_busy;
@@ -237,6 +247,8 @@ namespace Cloudora.Sandbox
             _board.Sync();
             _feedback?.Move();
             PlayEffects(r, b);
+            var naive = NaivePour(before, a, b, count, type);
+            if (naive != null) yield return _board.Settle(b, naive);
             for (int i = 0; i < wasComplete.Length; i++)
                 if (!wasComplete[i] && SandboxRules.Complete(_state, i)) { views[i].PlaySolvedFeedback(); _feedback?.Solved(); }
             yield return Finish();
@@ -275,18 +287,32 @@ namespace Cloudora.Sandbox
             _busy = false; RefreshButtons();
         }
 
+        // Kum/buhar içeren döküm: önce havanın üste konduğu hali gösterip yerine kaydırmak için (yalnızca görsel).
+        public List<WeatherType> NaivePour(SandboxState before, int a, int b, int count, WeatherType type)
+        {
+            var final = _state.Tubes[b];
+            if (!final.Contains(WeatherType.Sand) && !final.Contains(WeatherType.Steam)) return null;
+            var naive = new List<WeatherType>(before.Tubes[b]);
+            for (int i = 0; i < count; i++) naive.Add(type);
+            var settled = new List<WeatherType>(naive); SandboxRules.Settle(settled);
+            if (settled.Count != final.Count) return null;
+            for (int i = 0; i < settled.Count; i++) if (settled[i] != final[i]) return null;
+            for (int i = 0; i < naive.Count; i++) if (naive[i] != final[i]) return naive;
+            return null;
+        }
+
         public void PlayEffects(SandboxMoveResult r, int target)
         {
-            if (r.Linked >= 0) { _board.Pulse(r.Linked, Cyan); _board.Pulse(target, Cyan); }
+            if (r.Linked >= 0 && r.From >= 0 && _state.Tubes[target].Count > 0) _board.Ghost(r.Linked, target, _state.Tubes[target][_state.Tubes[target].Count - 1]);
             if (r.Mirrored) _board.Pulse(target, Violet);
             foreach (int i in r.Shuffled) _board.Pulse(i, Amber);
             foreach (int i in r.Milled) _board.Pulse(i, Amber);
-            foreach (int i in r.Dripped) { _board.Pulse(i, Cyan); _board.Pulse(_state.Config.Drip[i], Cyan); }
+            foreach (int i in r.Dripped) { int tg = _state.Config.Drip[i]; if (_state.Tubes[tg].Count > 0) _board.Ghost(i, tg, _state.Tubes[tg][_state.Tubes[tg].Count - 1]); }
             foreach (int i in r.Iced) _board.Pulse(i, Ice);
             foreach (int i in r.Thawed) _board.Pulse(i, Ice);
             foreach (int i in r.Opened) _board.Pulse(i, Gold);
             foreach (var (from, to, type) in r.Flows) _board.Flow(from, to, type);
-            foreach (var (from, to, _) in r.Echoed) { _board.Pulse(from, Violet); _board.Pulse(to, Violet); }
+            foreach (var (from, to, _) in r.Echoed) if (_state.Tubes[to].Count > 0) _board.Ghost(from, to, _state.Tubes[to][_state.Tubes[to].Count - 1]);
             if (r.Reacted) _board.Pulse(target, Ice);
         }
 

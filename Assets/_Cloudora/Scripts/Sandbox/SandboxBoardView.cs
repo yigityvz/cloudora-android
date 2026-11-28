@@ -14,8 +14,10 @@ namespace Cloudora.Sandbox
         private readonly List<CloudContainerView> _views = new();
         private readonly List<Image> _shades = new();
         private readonly List<DesignPanel> _badges = new();
-        private readonly List<Text> _badgeTexts = new();
+        private readonly List<SandboxIcon[]> _badgeIcons = new();
+        private readonly List<Text[]> _badgeNums = new();
         private readonly List<WeatherGlyph> _badgeGlyphs = new();
+        public const int BadgeSlots = 3;
         private RectTransform _board, _overlay;
         private SandboxLinkGraphic _links;
         private SandboxState _state;
@@ -58,9 +60,13 @@ namespace Cloudora.Sandbox
                 var badge = DesignUI.Panel(_overlay, "Sandbox badge", 0, 0, 64, 18, "#1e4e6ef2", "#163b55f2", 9, "#cfe9f566", 1);
                 badge.raycastTarget = false; badge.rectTransform.pivot = new Vector2(.5f, 0);
                 var glyph = DesignUI.Rect(badge.transform, "Seal colour", 3, 2, 14, 14).gameObject.AddComponent<WeatherGlyph>(); glyph.raycastTarget = false;
-                var text = DesignUI.Label(badge.transform, "", 2, 0, 60, 18, 9, DesignUI.White, TextAnchor.MiddleCenter);
-                text.raycastTarget = false;
-                _badges.Add(badge); _badgeTexts.Add(text); _badgeGlyphs.Add(glyph);
+                var icons = new SandboxIcon[BadgeSlots]; var nums = new Text[BadgeSlots];
+                for (int k = 0; k < BadgeSlots; k++)
+                {
+                    icons[k] = DesignUI.Rect(badge.transform, "Icon " + k, 0, 2, 14, 14).gameObject.AddComponent<SandboxIcon>(); icons[k].raycastTarget = false;
+                    nums[k] = DesignUI.Label(badge.transform, "", 0, 0, 14, 18, 11, DesignUI.White, TextAnchor.MiddleLeft); nums[k].raycastTarget = false;
+                }
+                _badges.Add(badge); _badgeIcons.Add(icons); _badgeNums.Add(nums); _badgeGlyphs.Add(glyph);
             }
             Sync();
         }
@@ -69,7 +75,7 @@ namespace Cloudora.Sandbox
         {
             foreach (var v in _views) if (v) DesignUI.Remove(v.gameObject);
             foreach (var b in _badges) if (b) DesignUI.Remove(b.gameObject);
-            _views.Clear(); _shades.Clear(); _badges.Clear(); _badgeTexts.Clear(); _badgeGlyphs.Clear();
+            _views.Clear(); _shades.Clear(); _badges.Clear(); _badgeIcons.Clear(); _badgeNums.Clear(); _badgeGlyphs.Clear();
             _state = null;
             if (_links) _links.Clear();
             if (_queueRoot) _queueRoot.gameObject.SetActive(false);
@@ -95,21 +101,36 @@ namespace Cloudora.Sandbox
                 else shade.color = Color.clear;
                 shade.enabled = shade.color.a > 0;
 
-                string label = BadgeText(i, out bool urgent);
+                var items = BadgeItems(i, out bool urgent);
                 var badge = _badges[i];
-                badge.gameObject.SetActive(label.Length > 0);
-                bool showSeal = sealedTube;
-                _badgeGlyphs[i].gameObject.SetActive(showSeal);
-                if (showSeal) _badgeGlyphs[i].SetElement((WeatherType)c.Seal[i]);
-                _badgeTexts[i].text = label;
-                float width = Mathf.Clamp(label.Length * 6.2f + (showSeal ? 26 : 14), 34, 96);
-                badge.rectTransform.sizeDelta = new Vector2(width, 18);
-                float textLeft = showSeal ? 18 : 2;
-                _badgeTexts[i].rectTransform.anchoredPosition = new Vector2(textLeft, 0);
-                _badgeTexts[i].rectTransform.sizeDelta = new Vector2((width - textLeft - 2) * 3, 18 * 3);
+                badge.gameObject.SetActive(items.Count > 0);
                 var top = sealedTube ? CloudContainerView.GetColor((WeatherType)c.Seal[i]) : urgent ? new Color(.86f, .3f, .36f, .96f) : new Color(.12f, .31f, .43f, .95f);
+                var ink = sealedTube && top.grayscale > .6f ? DesignUI.Ink : DesignUI.White;
+                float x = 4;
+                for (int k = 0; k < BadgeSlots; k++)
+                {
+                    var icon = _badgeIcons[i][k]; var num = _badgeNums[i][k];
+                    bool used = k < items.Count;
+                    icon.gameObject.SetActive(used); num.gameObject.SetActive(used && items[k].num != null);
+                    if (!used) continue;
+                    icon.SetKind(items[k].kind); icon.color = ink;
+                    icon.rectTransform.anchoredPosition = new Vector2(x, -2); x += 15;
+                    if (items[k].kind == SandboxIconKind.Lock)
+                    {
+                        _badgeGlyphs[i].rectTransform.anchoredPosition = new Vector2(x, -2); x += 15;
+                    }
+                    if (items[k].num != null)
+                    {
+                        num.text = items[k].num; num.color = ink;
+                        float w = 7.5f * items[k].num.Length + 1;
+                        num.rectTransform.anchoredPosition = new Vector2(x, 0); num.rectTransform.sizeDelta = new Vector2(w * 3, 18 * 3); x += w;
+                    }
+                    x += 3;
+                }
+                _badgeGlyphs[i].gameObject.SetActive(sealedTube);
+                if (sealedTube) _badgeGlyphs[i].SetElement((WeatherType)c.Seal[i]);
+                badge.rectTransform.sizeDelta = new Vector2(Mathf.Max(22, x + 1), 18);
                 badge.Top = top; badge.Bottom = Color.Lerp(top, Color.black, .25f); badge.SetAllDirty();
-                _badgeTexts[i].color = sealedTube && ((Color)top).grayscale > .6f ? DesignUI.Ink : DesignUI.White;
                 // Bülten: düşen hava için seçilebilir tüpler parlar.
                 if (c.HasQueue) _views[i].SetTransferHighlight(PendingGlow, _state.Pending && SandboxRules.CanPlace(_state, i) ? .55f : 0f);
             }
@@ -150,29 +171,31 @@ namespace Cloudora.Sandbox
             }
         }
 
-        private string BadgeText(int i, out bool urgent)
+        // Rozet: yazı yerine simge ve sayı (okuma bilmeyen de anlasın). En çok 3 öğe.
+        public List<(SandboxIconKind kind, string num)> BadgeItems(int i, out bool urgent)
         {
             var c = _state.Config; var s = _state; urgent = false;
-            var parts = new List<string>();
-            if (c.Seal[i] >= 0 && !s.Open[i]) parts.Add("KİLİT");
+            var items = new List<(SandboxIconKind, string)>();
+            if (c.Seal[i] >= 0 && !s.Open[i]) items.Add((SandboxIconKind.Lock, null));
             if (c.Frost[i])
             {
-                if (s.Iced[i]) parts.Add("DONDU");
-                else { int left = SandboxRules.FrostLimit - s.Timer[i]; parts.Add("KIRAĞI " + left); urgent |= left <= 1; }
+                if (s.Iced[i]) items.Add((SandboxIconKind.Ice, null));
+                else { int left = SandboxRules.FrostLimit - s.Timer[i]; items.Add((SandboxIconKind.Frost, left.ToString())); urgent |= left <= 1; }
             }
-            if (c.Storm[i] > 0 && !s.Done[i]) { int left = Math.Max(0, c.Storm[i] - s.Moves); parts.Add("FIRTINA " + left); urgent |= left <= 2; }
-            if (c.Drip[i] >= 0) { int left = c.Every - s.Moves % c.Every; parts.Add("SAĞANAK " + left); urgent |= left == 1; }
-            if (c.Dark[i]) parts.Add("KARA");
-            if (c.Tornado[i]) parts.Add("HORTUM");
-            if (c.Drizzle[i]) parts.Add("ÇİSENTİ");
-            if (c.Well[i]) parts.Add("KUYU");
-            if (c.Thin[i]) parts.Add("İNCE");
-            if (c.Mirror[i]) parts.Add("AYNA");
-            if (c.Mill[i]) parts.Add("DEĞİRMEN");
-            if (c.Link[i] >= 0) parts.Add("BAĞLI");
-            foreach (var pipe in c.Pipes) if (pipe[0] == i || pipe[1] == i) { parts.Add("BORU"); break; }
-            if (c.Echo[i]) parts.Add("YANKI");
-            return string.Join(" ", parts);
+            if (c.Storm[i] > 0 && !s.Done[i]) { int left = Math.Max(0, c.Storm[i] - s.Moves); items.Add((SandboxIconKind.Storm, left.ToString())); urgent |= left <= 2; }
+            if (c.Drip[i] >= 0) { int left = c.Every - s.Moves % c.Every; items.Add((SandboxIconKind.Drip, left.ToString())); urgent |= left == 1; }
+            if (c.Dark[i]) items.Add((SandboxIconKind.Dark, null));
+            if (c.Tornado[i]) items.Add((SandboxIconKind.Tornado, null));
+            if (c.Drizzle[i]) items.Add((SandboxIconKind.Drizzle, "1"));
+            if (c.Well[i]) items.Add((SandboxIconKind.Well, null));
+            if (c.Thin[i]) items.Add((SandboxIconKind.Thin, "2"));
+            if (c.Mirror[i]) items.Add((SandboxIconKind.Mirror, null));
+            if (c.Mill[i]) items.Add((SandboxIconKind.Mill, null));
+            if (c.Link[i] >= 0) items.Add((SandboxIconKind.Link, null));
+            foreach (var pipe in c.Pipes) if (pipe[0] == i || pipe[1] == i) { items.Add((SandboxIconKind.Pipe, null)); break; }
+            if (c.Echo[i]) items.Add((SandboxIconKind.Echo, null));
+            if (items.Count > BadgeSlots) items.RemoveRange(BadgeSlots, items.Count - BadgeSlots);
+            return items;
         }
 
         private void LateUpdate()
@@ -184,8 +207,9 @@ namespace Cloudora.Sandbox
             {
                 var body = _views[i].VisualBody ? _views[i].VisualBody : (RectTransform)_views[i].transform;
                 _badges[i].rectTransform.anchoredPosition = TopOf(body) + new Vector2(0, 3);
-                if (c.Link[i] > i) _links.Add(TopOf(Body(i)) + Vector2.down * 6, TopOf(Body(c.Link[i])) + Vector2.down * 6, new Color(.62f, .93f, 1f, .8f));
-                if (c.Drip[i] >= 0) _links.Add(TopOf(Body(i)) + Vector2.down * 10, TopOf(Body(c.Drip[i])) + Vector2.down * 10, new Color(.35f, .62f, 1f, .9f));
+                // Bağ ve sağanak çizgileri kavisli: aradaki tüplerin üstünden geçmesin; sağanakta yön oku.
+                if (c.Link[i] > i) _links.Add(TopOf(Body(i)) + Vector2.up * 2, TopOf(Body(c.Link[i])) + Vector2.up * 2, new Color(.62f, .93f, 1f, .85f), 3.5f, false, true);
+                if (c.Drip[i] >= 0) _links.Add(TopOf(Body(i)) + Vector2.up * 2, TopOf(Body(c.Drip[i])) + Vector2.up * 2, new Color(.35f, .62f, 1f, .95f), 3.5f, true, true);
             }
             // Birleşik Kaplar: tüplerin dibinde boru.
             foreach (var pipe in c.Pipes)
@@ -196,7 +220,7 @@ namespace Cloudora.Sandbox
             }
             // Yankı: bekleyen tekrar soluk bir okla gösterilir.
             foreach (var e in _state.Echoes)
-                _links.Add(TopOf(Body(e.From)) + Vector2.up * 24, TopOf(Body(e.To)) + Vector2.up * 24, new Color(.8f, .7f, 1f, .45f), 3f, true);
+                _links.Add(TopOf(Body(e.From)) + Vector2.up * 24, TopOf(Body(e.To)) + Vector2.up * 24, new Color(.8f, .7f, 1f, .45f), 3f, true, true);
             if (_queueRoot && _queueRoot.gameObject.activeSelf)
             {
                 float top = float.MinValue, bottom = float.MaxValue, x = 0;
@@ -230,6 +254,65 @@ namespace Cloudora.Sandbox
             Pulse(to, CloudContainerView.GetColor(type));
         }
 
+        // Bağlı rüzgâr, sağanak ve yankı aktarımı: havanın renginde, kavis üstünden giden damla.
+        public void Ghost(int from, int to, WeatherType type)
+        {
+            if (from < 0 || to < 0 || from >= _views.Count || to >= _views.Count) return;
+            _links.AddPacket(TopOf(Body(from)) + Vector2.up * 2, TopOf(Body(to)) + Vector2.up * 2, CloudContainerView.GetColor(type), true);
+            Pulse(to, CloudContainerView.GetColor(type));
+        }
+
+        // Anlatımda dokunulacak tüpü gösteren halka.
+        public void Tap(int i)
+        {
+            if (i < 0 || i >= _views.Count) return;
+            var body = Body(i);
+            _links.AddRing((TopOf(body) + BottomOf(body)) * .5f);
+        }
+
+        // Buhar yükselir, kum çöker: başlangıç dizilimden yerleşmiş hale adım adım (yalnızca görsel; durum değişmez).
+        public System.Collections.IEnumerator Settle(int i, List<WeatherType> start, float stepSeconds = .11f)
+        {
+            if (i < 0 || i >= _views.Count) yield break;
+            var t = new List<WeatherType>(start);
+            int Rank(WeatherType w) => w == WeatherType.Sand ? 0 : w == WeatherType.Steam ? 2 : 1;
+            _views[i].RestoreElements(t);
+            yield return new WaitForSecondsRealtime(stepSeconds * 2);
+            for (bool moved = true; moved;)
+            {
+                moved = false;
+                for (int k = 0; k + 1 < t.Count; k++)
+                {
+                    if (Rank(t[k]) <= Rank(t[k + 1])) continue;
+                    (t[k], t[k + 1]) = (t[k + 1], t[k]); moved = true;
+                    if (_views.Count <= i) yield break;
+                    _views[i].RestoreElements(t);
+                    yield return new WaitForSecondsRealtime(stepSeconds);
+                }
+            }
+            if (_state != null && i < _state.Tubes.Length) _views[i].RestoreElements(_state.Tubes[i]);
+        }
+
+        // Bölüm başı: buhar dipten, kum tepeden başlar ve yerine gider.
+        public System.Collections.IEnumerator SettleOpening(float stepSeconds = .11f)
+        {
+            if (_state == null) yield break;
+            var runs = new List<System.Collections.IEnumerator>();
+            for (int i = 0; i < _state.Tubes.Length; i++)
+            {
+                var tube = _state.Tubes[i];
+                if (!tube.Contains(WeatherType.Steam) && !tube.Contains(WeatherType.Sand)) continue;
+                var start = tube.FindAll(w => w == WeatherType.Steam);
+                start.AddRange(tube.FindAll(w => w != WeatherType.Steam && w != WeatherType.Sand));
+                start.AddRange(tube.FindAll(w => w == WeatherType.Sand));
+                runs.Add(Settle(i, start, stepSeconds));
+            }
+            if (runs.Count == 0) yield break;
+            var running = new List<Coroutine>();
+            foreach (var r in runs) running.Add(StartCoroutine(r));
+            foreach (var c in running) yield return c;
+        }
+
         public void Pulse(int i, Color tint)
         {
             if (i < 0 || i >= _views.Count) return;
@@ -252,17 +335,28 @@ namespace Cloudora.Sandbox
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class SandboxLinkGraphic : MaskableGraphic
     {
-        public const float PacketSeconds = .45f;
-        private readonly List<(Vector2 a, Vector2 b, Color c, float width, bool arrow)> _segments = new();
-        private readonly List<(Vector2 a, Vector2 b, Color c, float start)> _packets = new();
+        public const float PacketSeconds = .55f, RingSeconds = .6f;
+        private readonly List<(Vector2 a, Vector2 b, Color c, float width, bool arrow, bool curved)> _segments = new();
+        private readonly List<(Vector2 a, Vector2 b, Color c, float start, bool curved)> _packets = new();
+        private readonly List<(Vector2 at, float start)> _rings = new();
         public void Clear() { _segments.Clear(); SetVerticesDirty(); }
-        public void Add(Vector2 a, Vector2 b, Color c, float width = 3.5f, bool arrow = false) => _segments.Add((a, b, c, width, arrow));
-        public void AddPacket(Vector2 a, Vector2 b, Color c) { _packets.Add((a, b, c, Time.realtimeSinceStartup)); SetVerticesDirty(); }
+        public void Add(Vector2 a, Vector2 b, Color c, float width = 3.5f, bool arrow = false, bool curved = false) => _segments.Add((a, b, c, width, arrow, curved));
+        public void AddPacket(Vector2 a, Vector2 b, Color c, bool curved = false) { _packets.Add((a, b, c, Time.realtimeSinceStartup, curved)); SetVerticesDirty(); }
+        public void AddRing(Vector2 at) { _rings.Add((at, Time.realtimeSinceStartup)); SetVerticesDirty(); }
+
+        // Kavis: tüplerin üstünden, mesafeyle orantılı yükseklikte.
+        public static Vector2 Along(Vector2 a, Vector2 b, float t, bool curved)
+        {
+            if (!curved) return Vector2.Lerp(a, b, t);
+            var mid = (a + b) * .5f + Vector2.up * Mathf.Clamp(Vector2.Distance(a, b) * .28f, 14, 60);
+            float u = 1 - t; return u * u * a + 2 * u * t * mid + t * t * b;
+        }
 
         private void Update()
         {
-            if (_packets.Count == 0) return;
+            if (_packets.Count == 0 && _rings.Count == 0) return;
             _packets.RemoveAll(p => Time.realtimeSinceStartup - p.start > PacketSeconds);
+            _rings.RemoveAll(p => Time.realtimeSinceStartup - p.start > RingSeconds);
             SetVerticesDirty();
         }
 
@@ -271,19 +365,27 @@ namespace Cloudora.Sandbox
             vh.Clear();
             var r = rectTransform.rect;
             Vector2 P(Vector2 v) => new(r.xMin + v.x, r.yMax + v.y);
-            foreach (var (a, b, c, width, arrow) in _segments)
+            foreach (var (a, b, c, width, arrow, curved) in _segments)
             {
-                UIShapes.Line(vh, P(a), P(b), width, c);
+                const int steps = 16; var prev = a;
+                for (int k = 1; k <= (curved ? steps : 1); k++) { var p = Along(a, b, k / (float)(curved ? steps : 1), curved); UIShapes.Line(vh, P(prev), P(p), width, c); prev = p; }
                 if (!arrow || (b - a).sqrMagnitude < 1) continue;
-                var d = (P(b) - P(a)).normalized; var n = new Vector2(-d.y, d.x);
+                var before = Along(a, b, curved ? .9f : 0, curved);
+                var d = (P(b) - P(before)).normalized; var n = new Vector2(-d.y, d.x);
                 UIShapes.Line(vh, P(b), P(b) - d * 9 + n * 6, width, c);
                 UIShapes.Line(vh, P(b), P(b) - d * 9 - n * 6, width, c);
             }
-            foreach (var (a, b, c, start) in _packets)
+            foreach (var (a, b, c, start, curved) in _packets)
             {
                 float t = Mathf.Clamp01((Time.realtimeSinceStartup - start) / PacketSeconds);
-                var at = P(Vector2.Lerp(a, b, Mathf.SmoothStep(0, 1, t)));
-                UIShapes.Line(vh, at + Vector2.left * 4, at + Vector2.right * 4, 8, c);
+                var at = P(Along(a, b, Mathf.SmoothStep(0, 1, t), curved));
+                UIShapes.Line(vh, at + Vector2.left * 5, at + Vector2.right * 5, 10, c);
+            }
+            foreach (var (pos, start) in _rings)
+            {
+                float t = Mathf.Clamp01((Time.realtimeSinceStartup - start) / RingSeconds), radius = 10 + 14 * t;
+                var col = new Color(1f, .9f, .5f, 1 - t); var at = P(pos);
+                for (int k = 0; k < 20; k++) UIShapes.Line(vh, at + new Vector2(Mathf.Cos(k * .314f), Mathf.Sin(k * .314f)) * radius, at + new Vector2(Mathf.Cos((k + 1) * .314f), Mathf.Sin((k + 1) * .314f)) * radius, 3, col);
             }
         }
     }

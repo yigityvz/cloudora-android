@@ -54,15 +54,14 @@ namespace Cloudora.Tests.Editor
                 Assert.That(levelButtons.Length, Is.EqualTo(SandboxCatalog.RegionCount * SandboxCatalog.LevelsPerRegion), "her bölge için 5 bölüm düğmesi");
 
                 screen.StartLevel(0, 0, false);
-                yield return null;
+                yield return Wait(() => !screen.IsBusy);
                 Assert.That(screen.Board.Views.Count, Is.EqualTo(SandboxCatalog.Level(0, 0).Tubes.Length));
                 Assert.That(screen.Board.Views.Select(v => v.Elements.Count), Is.EqualTo(screen.State.Tubes.Select(t => t.Count)));
 
                 var solution = SandboxRules.Solve(screen.State);
                 var (a0, b0) = solution[0];
                 screen.OnTubeClicked(a0); screen.OnTubeClicked(b0);
-                yield return Wait(() => screen.State.Moves == 1);
-                yield return new WaitForSecondsRealtime(.1f);
+                yield return Wait(() => screen.State.Moves == 1 && !screen.IsBusy);
                 screen.Undo();
                 Assert.That(screen.State.Moves, Is.Zero, "Geri Al ilk duruma dönmeli");
                 Assert.That(screen.Board.Views.Select(v => v.Elements.Count), Is.EqualTo(screen.State.Tubes.Select(t => t.Count)));
@@ -71,8 +70,7 @@ namespace Cloudora.Tests.Editor
                 {
                     int moves = screen.State.Moves;
                     screen.OnTubeClicked(a); screen.OnTubeClicked(b);
-                    yield return Wait(() => screen.State.Moves == moves + 1);
-                    yield return new WaitForSecondsRealtime(.05f);
+                    yield return Wait(() => screen.State.Moves == moves + 1 && !screen.IsBusy);
                 }
                 Assert.That(SandboxRules.Solved(screen.State), Is.True);
                 yield return Wait(() => screen.transform.Find("Sandbox safe area/Sandbox result").gameObject.activeSelf);
@@ -114,8 +112,8 @@ namespace Cloudora.Tests.Editor
                 intro.Close();
                 Assert.That(intro.IsOpen, Is.False);
 
-                intro.Show(SandboxCatalog.Region(5), null); // Karma: yalnızca yazı
-                Assert.That(intro.Board.Views.Count, Is.Zero);
+                intro.Show(SandboxCatalog.Region(5), null); // Karma: yazı + 1. bölümün tahtası (adım yok)
+                Assert.That(intro.Board.Views.Count, Is.EqualTo(SandboxCatalog.Level(5, 0).Tubes.Length));
                 Assert.That(intro.Caption, Is.EqualTo(SandboxCatalog.Region(5).Start));
                 intro.Close();
             }

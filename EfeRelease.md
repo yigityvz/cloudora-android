@@ -4,6 +4,19 @@ Efe'nin ayrı çalışma kopyasında (dal `efe-ses`, taban `main@072606c`) yapı
 
 ---
 
+## 2026-11-28 12:56 +03 — Test Alanı oynanış denetimi: bölge 1-20 (commit yerel, push yok)
+- **Kullanıcı:** Parti 2'den önce bütün mekaniklerde mantık hatası var mı, son kullanıcı gibi Unity'de test et; buhar anlaşılmıyor ve hep üstte başlıyor; anlatım ve uygulama 5 yaşındaki çocuktan 75 yaşındakine kadar anlaşılır olsun (zorluk bunun dışında).
+- **Yöntem:** `Tests/Editor/SandboxPlaytestCapture.cs` (Explicit, elle çalıştırılır): Play Mode'da her bölgenin anlatımını izler, 1. bölümü tüplere dokunarak gerçek animasyonlarla çözer, her adımda görüntü alır (`Logs/SandboxPlaytest/`). 20 bölgenin 20'si çözüldü; görüntüler tek tek incelendi.
+- **Bulunan hata:** tamamlanmış tüpe dokununca ana oyunun tüp görünümü seçimi göstermiyordu, ama Test Alanı tüpü seçili sayıyordu; sonraki dokunuşta tamamlanmış tüp habersizce boşalıyordu (uçuş animasyonu da yoktu).
+- **Anlaşılırlık sorunları:** buhar baştan üstte, kum baştan altta; "yukarı çıkar/dibe çöker" hiç görünmüyordu. Başlangıçta tüpün ortasındaki prizma renklere değdiği halde değişmiyordu ("ilk değdiği" kuralıyla çelişki). Rozetler yazıydı (okuma bilmeyen anlamaz). Bağ/sağanak çizgileri aradaki tüplerin üstünden geçiyordu; sağanakta yön yoktu. Bağlı rüzgâr, sağanak ve yankı aktarımı anında oluyordu. Karma anlatımı yalnızca yazıydı.
+- **Efe'nin kararları:** tamamlanmış tüp ana oyundaki gibi kilitli; buhar/kum görsel olarak yerine gider (kural değişmez); prizma hep en üstte başlar.
+- **Kural:** tamamlanmış tüpten oyuncu, bağlı rüzgâr, sağanak, yankı ve boru hava alamaz. Prizma üreticide yalnızca tüp tepesine konur.
+- **Yeniden üretim:** 100 bölüm yeni kurallarla yeniden üretildi; 8 bölüm değişti (Kum 5, Prizma 1-5, Birleşik Kaplar 2 ve 5), 92 bölüm aynı.
+- **Görsel ve anlatım:** rozetlerde yazı yerine çizgi simge + sayı (`SandboxIcon`: kilit, kar tanesi, buz, şimşek, sağanak, kara bulut, hortum, damla, kuyu, ince, ayna, değirmen, zincir, boru, yankı); bağ ve sağanak çizgileri kavisli, sağanakta ok; bağlı rüzgâr/sağanak/yankı aktarımı havanın renginde kavis üstünden giden damla; bölüm başında buhar dipten yükselir, kum tepeden çöker; kum dökülünce kayarak iner; anlatımda dokunulacak tüpte halka; anlatım temposu yavaşladı (başlangıç 2,8 sn, adım 3,2 sn); Karma anlatımında 1. bölümün tahtası rozetleriyle görünür.
+- **Testler:** `SandboxAuditTests` (kilit: oyuncu, boru, bağ, sağanak; prizma tepede). Kilide uyması için yankı zinciri testinin tahtası değişti (amaç aynı); anlatım testi Karma'da tahta bekliyor; ekran testleri açılış animasyonunu bekliyor (`IsBusy`).
+- **Doğrulama:** tam EditMode 240 / 238 / 0 / 2 (atlanan: elle ölçüm, elle çalıştırılan oynanış kaydı). Oynanış kaydı yeniden: 20/20 çözüldü.
+- **Denenmeyen:** elle oynama, APK, cihaz.
+
 ## 2026-11-28 10:58 +03 — Test Alanı Parti 1: bölge 17-20 (dal efe-sandbox; commit yerel, push yok)
 - **Kullanıcı:** bölge 17-31 için 15 yeni mekanik, 4 partide; her parti sonunda dur ve onay al. Parti 1: Birleşik Kaplar, Erime Tepkimesi, Hava Durumu Bülteni, Yankı.
 - **Efe'nin kararları (soruldu):** Bülten yerleştirmesi yalnızca uyumlu (boş ya da üstü aynı renk), dolu olmayan tüplere; yerleştirme 3 hamle sayacına girmez. Yankı yeni yankı doğurmaz. Erime için istisna: kar güneşin, yağmur ayın üstüne konabilir.

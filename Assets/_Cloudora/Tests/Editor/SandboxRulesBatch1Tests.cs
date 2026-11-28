@@ -129,8 +129,9 @@ namespace Cloudora.Tests.Editor
             Assert.That(s.Echoes, Is.Empty);
             Assert.That(Tubes(s), Is.EqualTo("bb/aaaa///ccc"));
 
-            var chain = Board("bbb/bb/cc/c/", new SandboxProps { Echo = new[] { 0 } });
-            Do(chain, 0, 1); Do(chain, 1, 4); var r = Do(chain, 3, 2);
+            // Tamamlanmış tüp kilitli olduğu için hedef tamamlanmadan boşaltılır (2026-11-28 denetimi).
+            var chain = Board("bbb/cb/cc/", new SandboxProps { Echo = new[] { 0 } });
+            Do(chain, 0, 1); Do(chain, 1, 3); var r = Do(chain, 1, 2);
             Assert.That(r.Echoed.Count, Is.EqualTo(1), "yankı geldi");
             Assert.That(chain.Echoes, Is.Empty, "yankı yeni yankı doğurmaz");
         }

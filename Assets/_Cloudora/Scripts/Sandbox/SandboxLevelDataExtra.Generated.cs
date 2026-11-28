@@ -9,11 +9,11 @@ namespace Cloudora.Sandbox
         {
             new[] // 17. pipes
             {
+                new SandboxLevel { Tubes = new[] { "ecce", "caae", "acae", "", "" }, Props = new SandboxProps { Pipes = new[] { 0, 1 } }, Solution = 8, Seed = 17001 },
                 new SandboxLevel { Tubes = new[] { "feea", "aeff", "afea", "", "" }, Props = new SandboxProps { Pipes = new[] { 0, 1 } }, Solution = 8, Seed = 17002 },
-                new SandboxLevel { Tubes = new[] { "ecce", "caae", "acae", "", "" }, Props = new SandboxProps { Pipes = new[] { 0, 1 } }, Solution = 9, Seed = 17001 },
                 new SandboxLevel { Tubes = new[] { "aade", "dcdd", "eace", "ecac", "", "" }, Props = new SandboxProps { Pipes = new[] { 1, 2 } }, Solution = 12, Seed = 17003 },
                 new SandboxLevel { Tubes = new[] { "dddc", "bdac", "faaf", "bbbf", "accf", "", "" }, Props = new SandboxProps { Pipes = new[] { 1, 2, 3, 4 } }, Solution = 11, Seed = 17004 },
-                new SandboxLevel { Tubes = new[] { "bcfd", "aabb", "fccd", "bcfa", "fadd", "", "" }, Props = new SandboxProps { Pipes = new[] { 2, 3, 0, 1 } }, Solution = 13, Seed = 17005 },
+                new SandboxLevel { Tubes = new[] { "bcfd", "aabb", "fccd", "bcfa", "fadd", "", "" }, Props = new SandboxProps { Pipes = new[] { 2, 3, 0, 1 } }, Solution = 12, Seed = 17005 },
             },
             new[] // 18. reaction
             {

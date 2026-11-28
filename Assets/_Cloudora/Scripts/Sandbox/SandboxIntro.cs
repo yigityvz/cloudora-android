@@ -11,7 +11,8 @@ namespace Cloudora.Sandbox
     // Yapılamayan hamlede bulut sallanır; bitince baştan başlar. "Anladım, Oynayalım!" ile kapanır. Karma: yalnızca yazı.
     public sealed class SandboxIntro : MonoBehaviour
     {
-        public const float StartSeconds = 2.2f, SelectSeconds = .75f, StepSeconds = 2.7f, LoopSeconds = 1.6f;
+        // Yavaş tempo: okuma bilmeyen çocuk da yaşlı oyuncu da her adımı izleyebilsin.
+        public const float StartSeconds = 2.8f, SelectSeconds = .9f, StepSeconds = 3.2f, LoopSeconds = 1.8f;
         private CloudContainerView _prefab;
         private MoveAnimator _animator;
         private RectTransform _root, _card, _boardRect;
@@ -62,9 +63,17 @@ namespace Cloudora.Sandbox
             _root.gameObject.SetActive(true); _root.SetAsLastSibling();
             _title.text = region.Name; _rule.text = region.Rule;
             bool animated = region.Demo != null;
-            _boardRect.gameObject.SetActive(animated); _restart.SetActive(animated);
+            _boardRect.gameObject.SetActive(true); _restart.SetActive(animated);
             if (animated) Restart();
-            else { StopRoutine(); _board.Clear(); _caption.text = region.Start; }
+            else
+            {
+                // Karma: anlatım yazılı, ama okumayan da görsün diye 1. bölümün tahtası rozetleriyle durur.
+                StopRoutine();
+                int index = System.Array.IndexOf(SandboxCatalog.RegionIds, region.Id);
+                var s = SandboxRules.Create(SandboxCatalog.Level(index, 0));
+                LayoutBoard(s.Config.N); _board.Build(s, _prefab, null);
+                _caption.text = region.Start;
+            }
         }
 
         public void Restart()
@@ -100,6 +109,7 @@ namespace Cloudora.Sandbox
                 LayoutBoard(s.Config.N);
                 _board.Build(s, _prefab, null);
                 _caption.text = _region.Start;
+                yield return _board.SettleOpening(.16f);
                 yield return new WaitForSecondsRealtime(StartSeconds);
                 for (int k = 0; k < _region.Steps.Length; k++)
                 {
@@ -108,14 +118,19 @@ namespace Cloudora.Sandbox
                     bool place = step.From < 0; // bülten yerleştirmesi: seçili kaynak yok
                     if (!place)
                     {
+                        _board.Tap(step.From);
                         views[step.From].SetSelected(true);
                         yield return new WaitForSecondsRealtime(SelectSeconds);
                         views[step.From].SetSelected(false);
                     }
                     else yield return new WaitForSecondsRealtime(SelectSeconds);
+                    _board.Tap(step.To);
                     if (step.Try) views[step.To].PlayInvalidFeedback();
                     else
                     {
+                        var beforeTo = new System.Collections.Generic.List<WeatherType>(s.Tubes[step.To]);
+                        int moving = place ? 1 : SandboxRules.CanMove(s, step.From, step.To);
+                        var movingType = place ? s.Config.Queue[s.QueueIndex] : s.Tubes[step.From][s.Tubes[step.From].Count - 1];
                         var was = new bool[s.Config.N];
                         for (int i = 0; i < was.Length; i++) was[i] = SandboxRules.Complete(s, i);
                         if (!place && _animator)
@@ -137,6 +152,13 @@ namespace Cloudora.Sandbox
                             foreach (var (from, to, _) in r.Echoed) { _board.Pulse(from, new Color(.72f, .6f, 1f)); _board.Pulse(to, new Color(.72f, .6f, 1f)); }
                             if (r.Reacted) _board.Pulse(step.To, new Color(.8f, .95f, 1f));
                             if (place) _board.Pulse(step.To, new Color(1f, .84f, .36f));
+                            // Kum dibe kayarak iner, buhar yukarı süzülür.
+                            var final = s.Tubes[step.To];
+                            if (final.Contains(WeatherType.Sand) || final.Contains(WeatherType.Steam))
+                            {
+                                for (int i = 0; i < moving; i++) beforeTo.Add(movingType);
+                                if (beforeTo.Count == final.Count) yield return _board.Settle(step.To, beforeTo, .16f);
+                            }
                         }
                         for (int i = 0; i < was.Length; i++) if (!was[i] && SandboxRules.Complete(s, i)) views[i].PlaySolvedFeedback();
                     }

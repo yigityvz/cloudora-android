@@ -204,6 +204,7 @@ namespace Cloudora.Sandbox
             var c = s.Config;
             if (s.Failed || s.Pending || a == b || a < 0 || b < 0 || a >= c.N || b >= c.N) return 0;
             if (Locked(s, a) || Locked(s, b)) return 0;
+            if (Complete(s, a)) return 0; // tamamlanmış tüp kilitli, ana oyundaki gibi (Efe'nin kararı, 2026-11-28)
             if (c.Dark[b]) return 0;   // Kara Bulut: içine konamaz
             if (c.Well[a]) return 0;   // Yağmur Kuyusu: içinden alınamaz
             var A = s.Tubes[a]; var B = s.Tubes[b];
@@ -249,7 +250,7 @@ namespace Cloudora.Sandbox
                     int hi = pipe[0], lo = pipe[1];
                     if (s.Tubes[lo].Count > s.Tubes[hi].Count) (hi, lo) = (lo, hi);
                     var H = s.Tubes[hi]; var L = s.Tubes[lo];
-                    if (H.Count - L.Count < 2 || L.Count >= Cap(s, lo)) continue;
+                    if (H.Count - L.Count < 2 || L.Count >= Cap(s, lo) || Complete(s, hi)) continue;
                     var w = H[0]; H.RemoveAt(0); L.Insert(0, w); Settle(H); Settle(L);
                     r?.Flows.Add((hi, lo, w)); changed = true;
                 }
@@ -286,7 +287,7 @@ namespace Cloudora.Sandbox
 
             // Çift Yönlü Rüzgâr
             int p = c.Link[a];
-            if (p >= 0 && p != b && !Locked(s, p) && !c.Well[p] && s.Tubes[p].Count > 0 && TopCode(s, p) == (int)w && s.Tubes[b].Count < Cap(s, b))
+            if (p >= 0 && p != b && !Locked(s, p) && !Complete(s, p) && !c.Well[p] && s.Tubes[p].Count > 0 && TopCode(s, p) == (int)w && s.Tubes[b].Count < Cap(s, b))
             {
                 int extra = Math.Min(c.Drizzle[p] ? 1 : TopGroup(s.Tubes[p]), Cap(s, b) - s.Tubes[b].Count);
                 Transfer(s, p, b, extra); r.Linked = p; r.LinkedCount = extra;
@@ -339,7 +340,7 @@ namespace Cloudora.Sandbox
                 for (int i = 0; i < c.N; i++)
                 {
                     int tg = c.Drip[i];
-                    if (tg < 0 || Locked(s, i) || Locked(s, tg) || c.Dark[tg] || s.Tubes[i].Count == 0 || s.Tubes[tg].Count >= Cap(s, tg)) continue;
+                    if (tg < 0 || Locked(s, i) || Complete(s, i) || Locked(s, tg) || c.Dark[tg] || s.Tubes[i].Count == 0 || s.Tubes[tg].Count >= Cap(s, tg)) continue;
                     if (!Compatible(TopCode(s, i), TopCode(s, tg))) continue;
                     Transfer(s, i, tg, 1); r.Dripped.Add(i);
                 }

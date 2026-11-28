@@ -61,15 +61,15 @@ namespace Cloudora.Sandbox
                 new SandboxLevel { Tubes = new[] { "jcbb", "jbbc", "jjcc", "", "" }, Props = new SandboxProps(), Solution = 7, Seed = 7001 },
                 new SandboxLevel { Tubes = new[] { "jaef", "ffaf", "jjea", "jeae", "", "" }, Props = new SandboxProps(), Solution = 13, Seed = 7003 },
                 new SandboxLevel { Tubes = new[] { "dccc", "jjdd", "jaca", "edaa", "jeee", "", "" }, Props = new SandboxProps(), Solution = 10, Seed = 7004 },
-                new SandboxLevel { Tubes = new[] { "aaae", "faee", "jjeb", "jjff", "bfbb", "", "" }, Props = new SandboxProps(), Solution = 10, Seed = 7005 },
+                new SandboxLevel { Tubes = new[] { "jjdc", "bbff", "dbbc", "fdfc", "jjcd", "", "" }, Props = new SandboxProps(), Solution = 12, Seed = 7005 },
             },
             new[] // 8. prism
             {
-                new SandboxLevel { Tubes = new[] { "kdcb", "bcbc", "bddd", "", "" }, Props = new SandboxProps(), Solution = 8, Seed = 8001 },
-                new SandboxLevel { Tubes = new[] { "kebe", "ebcc", "cbec", "", "" }, Props = new SandboxProps(), Solution = 9, Seed = 8002 },
-                new SandboxLevel { Tubes = new[] { "kkee", "acbc", "babe", "acac", "", "" }, Props = new SandboxProps(), Solution = 13, Seed = 8003 },
-                new SandboxLevel { Tubes = new[] { "kkee", "ccfe", "baaf", "aecc", "bfba", "", "" }, Props = new SandboxProps(), Solution = 12, Seed = 8004 },
-                new SandboxLevel { Tubes = new[] { "kkdc", "ceeb", "bbda", "bada", "eccd", "", "" }, Props = new SandboxProps(), Solution = 14, Seed = 8005 },
+                new SandboxLevel { Tubes = new[] { "dcbk", "bcbc", "bddd", "", "" }, Props = new SandboxProps(), Solution = 8, Seed = 8001 },
+                new SandboxLevel { Tubes = new[] { "ebek", "ebcc", "cbec", "", "" }, Props = new SandboxProps(), Solution = 10, Seed = 8002 },
+                new SandboxLevel { Tubes = new[] { "eekk", "acbc", "babe", "acac", "", "" }, Props = new SandboxProps(), Solution = 12, Seed = 8003 },
+                new SandboxLevel { Tubes = new[] { "eekk", "ccfe", "baaf", "aecc", "bfba", "", "" }, Props = new SandboxProps(), Solution = 12, Seed = 8004 },
+                new SandboxLevel { Tubes = new[] { "dckk", "ceeb", "bbda", "bada", "eccd", "", "" }, Props = new SandboxProps(), Solution = 14, Seed = 8005 },
             },
             new[] // 9. drizzle
             {

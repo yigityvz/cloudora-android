@@ -4,6 +4,10 @@ Claude Code tarafından bu projede yapılan her işlemin kaydı. En yeni kayıt 
 
 ---
 
+## 2026-11-28 12:56 +03 — Efe: Test Alanı oynanış denetimi (dal efe-sandbox)
+- Bölge 1-20 Play Mode'da oyuncu gibi oynatılıp görüntüyle incelendi. Tamamlanmış tüp artık kilitli (ana oyunla aynı), prizma tepede başlar, buhar/kum yerine giderken görünür, rozetler simgeli. 8 Test Alanı bölümü yeniden üretildi.
+- Ayrıntı: `EfeRelease.md` (2026-11-28 12:56 +03). Ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 240 / 238 / 0 / 2. Push yok.
+
 ## 2026-11-28 10:58 +03 — Efe: Test Alanı bölge 17-20 (dal efe-sandbox)
 - Birleşik Kaplar, Erime Tepkimesi, Hava Durumu Bülteni, Yankı; 20 bölüm, ayrı üretilmiş dosyada. Ayrıntı: `EfeRelease.md` (2026-11-28 10:58 +03), plan: `Docs/TEST_ALANI_PLANI.md`.
 - Ortak koda dokunuş yok: değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde. Ana kampanya, çözücü, ekonomi ve kayıt şeması aynı.

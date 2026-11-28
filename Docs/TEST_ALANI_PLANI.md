@@ -65,6 +65,8 @@ Faz 1–5 tamam, Faz 6 doğrulama: EditMode 225 / 224 / 0 / 1; Play Mode elle oy
 
 Parti 1 kararları (Efe): bülten yalnızca uyumlu tüplere, yerleştirme sayaca girmez; yankı yeni yankı doğurmaz; erime için kar güneşin, yağmur ayın üstüne konabilir.
 
+Oynanış denetimi (2026-11-28 12:56 +03, bölge 1-20, Efe'nin kararları): tamamlanmış tüp kilitli (oyuncu, bağ, sağanak, yankı, boru); buhar/kum bölüm başında görsel olarak yerine gider; prizma hep tüp tepesinde başlar. Rozetlerde yazı yerine simge + sayı. Denetim aracı: `Tests/Editor/SandboxPlaytestCapture.cs` (Explicit). EditMode 240 / 238 / 0 / 2.
+
 ## HTML'de görülen tutarsızlıklar
 
 - Karma metni "159–160 dördü birden" diyor; üretici kodu en fazla 3 mekanik seçiyor. Kod esas alınır.

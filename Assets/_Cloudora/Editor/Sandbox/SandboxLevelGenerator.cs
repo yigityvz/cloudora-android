@@ -52,6 +52,8 @@ namespace Cloudora.Editor.Sandbox
                 }
                 var tubes = new List<List<WeatherType>>();
                 for (int t = 0; t < colors; t++) tubes.Add(pool.GetRange(t * SandboxRules.Capacity, SandboxRules.Capacity));
+                // Prizma hep tüpün en üstünde başlar: ilk dokunuşu oyuncunun dökümü olsun (Efe'nin kararı, 2026-11-28).
+                if (mech == "prism") foreach (var t in tubes) { var rest = t.Where(x => x != WeatherType.Prism).ToList(); int k = t.Count - rest.Count; t.Clear(); t.AddRange(rest); for (int i = 0; i < k; i++) t.Add(WeatherType.Prism); }
                 tubes.Add(new List<WeatherType>()); tubes.Add(new List<WeatherType>());
 
                 var p = new SandboxProps();
