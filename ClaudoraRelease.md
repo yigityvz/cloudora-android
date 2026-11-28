@@ -4,6 +4,11 @@ Claude Code tarafından bu projede yapılan her işlemin kaydı. En yeni kayıt 
 
 ---
 
+## 2026-11-28 10:58 +03 — Efe: Test Alanı bölge 17-20 (dal efe-sandbox)
+- Birleşik Kaplar, Erime Tepkimesi, Hava Durumu Bülteni, Yankı; 20 bölüm, ayrı üretilmiş dosyada. Ayrıntı: `EfeRelease.md` (2026-11-28 10:58 +03), plan: `Docs/TEST_ALANI_PLANI.md`.
+- Ortak koda dokunuş yok: değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde. Ana kampanya, çözücü, ekonomi ve kayıt şeması aynı.
+- Doğrulama: EditMode 237 / 236 / 0 / 1 (bugün, grafikli). APK ve cihaz denenmedi. Push yok.
+
 ## 2026-11-27 03:04 +03 — Efe: Test Alanı (dal efe-sandbox)
 - **Kullanıcı (Efe):** v4.5.0 sunumundaki mekanikler ayrı bir deneme alanında; ana oyunun algoritması ve 1–100 değişmeden. Dallar: `efe-prod` (v4.1 + ses/müzik), `efe-sandbox` (+ Test Alanı).
 - Ayrıntılı kayıt: `EfeRelease.md` (2026-11-27 03:04 +03). Plan: `Docs/TEST_ALANI_PLANI.md`.

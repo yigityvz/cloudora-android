@@ -24,6 +24,14 @@ namespace Cloudora.Editor.Sandbox
                 Capture($"play-{SandboxCatalog.RegionIds[region]}-{level + 1}", region, level);
             Capture("intro-frost", 2, -1);
             Capture("intro-karma", 5, -1);
+            // Bölge 17+ : her bölgenin ilk ve son bölümü, anlatımı
+            for (int region = SandboxCatalog.BaseRegionCount; region < SandboxCatalog.RegionCount; region++)
+            {
+                string id = SandboxCatalog.RegionIds[region];
+                Capture($"play-{id}-1", region, 0);
+                Capture($"play-{id}-5", region, 4);
+                Capture($"intro-{id}", region, -1);
+            }
             Debug.Log("CLOUDORA_SANDBOX_PREVIEW PASS");
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }

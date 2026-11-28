@@ -51,7 +51,7 @@ namespace Cloudora.Tests.Editor
                 screen.Open();
                 yield return null;
                 var levelButtons = screen.GetComponentsInChildren<Button>(true).Where(b => b.name.StartsWith("Level ")).ToArray();
-                Assert.That(levelButtons.Length, Is.EqualTo(80), "16 bölge x 5 bölüm düğmesi");
+                Assert.That(levelButtons.Length, Is.EqualTo(SandboxCatalog.RegionCount * SandboxCatalog.LevelsPerRegion), "her bölge için 5 bölüm düğmesi");
 
                 screen.StartLevel(0, 0, false);
                 yield return null;

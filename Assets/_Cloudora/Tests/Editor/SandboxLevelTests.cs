@@ -9,9 +9,10 @@ namespace Cloudora.Tests.Editor
     public class SandboxLevelTests
     {
         [Test]
-        public void SixteenRegionsWithFiveLevelsEach()
+        public void RegionsWithFiveLevelsEach()
         {
-            Assert.That(SandboxCatalog.RegionCount, Is.EqualTo(16));
+            Assert.That(SandboxCatalog.BaseRegionCount, Is.EqualTo(16));
+            Assert.That(SandboxCatalog.RegionCount, Is.EqualTo(20), "16 HTML bölgesi + bölge 17-20");
             for (int r = 0; r < SandboxCatalog.RegionCount; r++)
             {
                 Assert.That(SandboxCatalog.Region(r).Id, Is.EqualTo(SandboxCatalog.RegionIds[r]));
@@ -36,7 +37,7 @@ namespace Cloudora.Tests.Editor
                 var special = SandboxLevelGenerator.SpecialTubes(level.Props);
                 if (special.Count > 0) Assert.That(sol.Any(m => special.Contains(m.from) || special.Contains(m.to)), Is.True, name + ": mekanik çözümde devrede olmalı");
                 var sim = s.Clone(); bool dripped = false;
-                foreach (var (a, b) in sol) { var res = SandboxRules.Move(sim, a, b); Assert.That(res, Is.Not.Null); dripped |= res.Dripped.Count > 0; }
+                foreach (var (a, b) in sol) { var res = SandboxRules.Apply(sim, a, b); Assert.That(res, Is.Not.Null); dripped |= res.Dripped.Count > 0; }
                 Assert.That(SandboxRules.Solved(sim), Is.True, name);
                 if (SandboxCatalog.RegionIds[r] == "drip") Assert.That(dripped, Is.True, name + ": sağanak çözümde damlamalı");
             }
@@ -46,7 +47,7 @@ namespace Cloudora.Tests.Editor
         public void LevelsGetHarderWithinEachRegion()
         {
             int[] tubes = { 5, 5, 6, 7, 7 };
-            for (int r = 0; r < SandboxCatalog.RegionCount; r++)
+            for (int r = 0; r < SandboxCatalog.BaseRegionCount; r++)
             {
                 var levels = Enumerable.Range(0, 5).Select(l => SandboxCatalog.Level(r, l)).ToArray();
                 for (int l = 0; l < 5; l++) Assert.That(levels[l].Tubes.Length, Is.EqualTo(tubes[l]), $"{SandboxCatalog.RegionIds[r]} {l + 1}: tüp sayısı");
@@ -82,11 +83,25 @@ namespace Cloudora.Tests.Editor
                 var s = SandboxRules.Create(region.Demo);
                 foreach (var step in region.Steps)
                 {
-                    int n = SandboxRules.CanMove(s, step.From, step.To);
-                    if (step.Try) Assert.That(n, Is.Zero, $"{region.Id}: '{step.Text}' yapılamamalı");
-                    else { Assert.That(n, Is.GreaterThan(0), $"{region.Id}: '{step.Text}' yapılabilmeli"); SandboxRules.Move(s, step.From, step.To); }
+                    bool ok = SandboxRules.CanApply(s, step.From, step.To);
+                    if (step.Try) Assert.That(ok, Is.False, $"{region.Id}: '{step.Text}' yapılamamalı");
+                    else { Assert.That(ok, Is.True, $"{region.Id}: '{step.Text}' yapılabilmeli"); SandboxRules.Apply(s, step.From, step.To); }
                 }
                 Assert.That(SandboxRules.Solved(s), Is.True, region.Id + ": anlatım çözümle bitmeli");
+            }
+        }
+
+        [Test]
+        public void NewMechanicsMatterInEveryLevel()
+        {
+            for (int r = SandboxCatalog.BaseRegionCount; r < SandboxCatalog.RegionCount; r++)
+            for (int l = 0; l < SandboxCatalog.LevelsPerRegion; l++)
+            {
+                var level = SandboxCatalog.Level(r, l);
+                var sol = SandboxRules.Solve(SandboxRules.Create(level), 250000);
+                Assert.That(sol, Is.Not.Null);
+                Assert.That(SandboxLevelGenerator.MechanicMatters(level, SandboxCatalog.RegionIds[r], sol), Is.True,
+                    $"{SandboxCatalog.RegionIds[r]} {l + 1}: mekanik kapatılınca çözüm bozulmalı");
             }
         }
 

@@ -4,6 +4,19 @@ Efe'nin ayrı çalışma kopyasında (dal `efe-ses`, taban `main@072606c`) yapı
 
 ---
 
+## 2026-11-28 10:58 +03 — Test Alanı Parti 1: bölge 17-20 (dal efe-sandbox; commit yerel, push yok)
+- **Kullanıcı:** bölge 17-31 için 15 yeni mekanik, 4 partide; her parti sonunda dur ve onay al. Parti 1: Birleşik Kaplar, Erime Tepkimesi, Hava Durumu Bülteni, Yankı.
+- **Efe'nin kararları (soruldu):** Bülten yerleştirmesi yalnızca uyumlu (boş ya da üstü aynı renk), dolu olmayan tüplere; yerleştirme 3 hamle sayacına girmez. Yankı yeni yankı doğurmaz. Erime için istisna: kar güneşin, yağmur ayın üstüne konabilir.
+- **Kural (`SandboxRules`):** yeni alanlar `Pipes`, `Reaction`, `Queue`/`QueueEvery`, `Echo`/`EchoDelay`; yeni durum `QueueIndex`, `Pending`, `Echoes`. Yeni hamle türü: bülten yerleştirmesi (`from = -1`), `CanApply`/`Apply`. Çözücü yerleştirmeyi dallandırır. İlk 16 bölgenin davranışı aynı (eski 17 kural testi geçti, ilk 80 bölümün veri dosyası değişmedi).
+- **Durum anahtarı:** Fırtına'da hamle sayısının anahtarda olmaması bilinçli ve doğru: BFS bir duruma hep en az hamleyle ilk ulaşır, Fırtına yalnızca üst sınırdır. Yeni mekaniklerde bu kısayol yok: bülten sırası, bekleyen hava, `Moves % QueueEvery` ve bekleyen yankılar (kalan hamleyle) anahtarda. Geri Al bütün ek durumu `Clone` ile geri alır (test edildi).
+- **Verdiğim kararlar:** Birleşik Kaplar akışı denge olana kadar sürer, borular listedeki sırayla işlenir; borular komşu dolu tüplere konur; başlangıç dengede. Yankının tekrarı sade bir dökümdür: boru ve tepkime işler, sayaç ilerlemez; zamanı gelen birden çok yankı sırayla yapılır. Bültende uygun tüp yoksa "Hamle kalmadı".
+- **Üretici (`SandboxLevelGeneratorExtra.cs`, çıktı `SandboxLevelDataExtra.Generated.cs`):** her bölüm çözücüyle doğrulanır; mekanik olayı en az bir kez olmalı ve mekanik kapatılınca aynı çözüm bozulmalı. Erime Tepkimesi senin talimatındaki gibi çözülmüş tahtadan geriye doğru üretilir (ters tepkime dahil). İlk denemem rastgele üretimdi; 20 dakikada bölüm çıkmadı, durdurup geriye üretime geçtim.
+- **Bölümler (en kısa çözüm, hamle):** Birleşik Kaplar 8, 9, 12, 11, 13 · Erime Tepkimesi 7, 9, 9, 11, 11 · Bülten 9, 10, 12, 16, 17 (yerleştirmeler dahil) · Yankı 8, 8, 10, 12, 13.
+- **Görsel:** boru tüplerin dibinde, akışta havanın renginde damla; bekleyen yankı soluk ok; bülten paneli (sıradaki 3 hava, sayaç) oyun ekranında tüplerin altında, anlatımda üstte; seçilebilir tüpler parlar; rozetler BORU, YANKI. Kural yazısı 3 satıra taştığı için Birleşik Kaplar ve Yankı cümleleri kısaltıldı.
+- **Testler:** `SandboxRulesBatch1Tests` 11 test (her anlatım adımı, boru iki yön ve kapasite, tepkime yalnız iki çiftte, bülten bekleme ve kazanma koşulu, yankı sönme ve zincirsizlik, anahtar ve kopya). `SandboxLevelTests.NewMechanicsMatterInEveryLevel`. `SandboxScreenTests` düğme sayısı beklentisi sabit 80'den `bölge x 5`'e çevrildi (bölge eklendi).
+- **Doğrulama:** tam EditMode 237 / 236 / 0 / 1 (atlanan: elle ölçüm). Önizleme: `Logs/SandboxPreview/play-{pipes,reaction,bulletin,echo}-{1,5}.png`, `intro-*.png`, birleşik `b1-play.png`, `b1-intro.png`.
+- **Denenmeyen:** Play Mode'da elle oynama, APK, cihaz.
+
 ## 2026-11-27 03:04 +03 — Test Alanı: 16 bölge x 5 bölüm (dal efe-sandbox; commit yerel, push yok)
 - **Kullanıcı:** Cloudora_v4.5.0_Sunum.html'deki özellikler; uygulama iki dalda (prod ve sandbox); sandbox'ta ana oyunun algoritmasına ve ilk 100 bölüme dokunmadan ana ekranda "Test Alanı" düğmesi, 16 mekanik için 5'er bölüm; kural dosyalarına tam uyum; gamedev-skills/awesome-gamedev-agent-skills reposunu kullan.
 - **Dallar:** ses işi `50ada11` olarak commit'lendi; `efe-ses` → `efe-prod`; `efe-sandbox` aynı noktadan açıldı. Git kimliği yer tutucu (`Adın Soyadın`); push öncesi Efe'ye sorulacak, commit değiştirilmedi.

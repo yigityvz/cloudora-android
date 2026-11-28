@@ -23,12 +23,17 @@ namespace Cloudora.Sandbox
         public static readonly string[] RegionIds =
         {
             "steam", "dark", "frost", "tornado", "links", "karma", "sand", "prism",
-            "drizzle", "well", "seal", "thin", "mirror", "mill", "storm", "drip"
+            "drizzle", "well", "seal", "thin", "mirror", "mill", "storm", "drip",
+            // Bölge 17+ (Efe'nin 2026-11-28 listesi)
+            "pipes", "reaction", "bulletin", "echo"
         };
+
+        public const int BaseRegionCount = 16; // HTML'den gelen ilk 16 bölge (SandboxLevelData.Generated.cs)
 
         public static int RegionCount => RegionIds.Length;
         public static SandboxRegion Region(int index) => Regions[index];
-        public static SandboxLevel Level(int region, int level) => GeneratedLevels[region][level];
+        public static SandboxLevel Level(int region, int level) =>
+            region < BaseRegionCount ? GeneratedLevels[region][level] : GeneratedLevelsExtra[region - BaseRegionCount][level];
 
         private static SandboxLevel Demo(string tubes, SandboxProps props = null) =>
             new SandboxLevel { Tubes = tubes.Split('/'), Props = props ?? new SandboxProps() };
@@ -106,6 +111,26 @@ namespace Cloudora.Sandbox
                 Start = "Soldaki bulut, çizgiyle bağlı buluta damlatır.", Demo = Demo("bba/aaa/ccb/c/b/c", new SandboxProps { Drip = new[] { new[] { 0, 1 } }, Every = 3 }),
                 Steps = new[] { M(2, 4, "1. hamle. Damlaya 2 hamle var."), M(2, 3, "2. hamle. Damlaya 1 hamle var."),
                     M(5, 3, "3. hamle: damla düştü, güneş bulutu kendi kendine tamamlandı!"), M(4, 0, "Yağmurlar buluştu. Bitti!") } },
+
+            // Bölge 17-20 (Efe'nin 2026-11-28 listesi)
+            new() { Id = "pipes", Name = "Birleşik Kaplar",
+                Rule = "Boruyla bağlı iki tüpten biri 2 hava yüksek olursa, en alttaki hava borudan alçak tüpün dibine akar.",
+                Start = "Alttaki boru iki tüpü bağlar.", Demo = Demo("ab/aa/bbb/a", new SandboxProps { Pipes = new[] { 0, 1 } }),
+                Steps = new[] { M(2, 0, "Yağmuru soldaki tüpe döktün. Tüp çok yükseldi: en alttaki güneş borudan yandakine aktı!"), M(2, 0, "Son yağmuru da ekle. Yağmur tamam!"), M(3, 1, "Güneşi güneşlere koy. Bitti!") } },
+            new() { Id = "reaction", Name = "Erime Tepkimesi",
+                Rule = "Kar, üstü güneş olan tüpe konunca erir ve yağmur olur. Yağmur, üstü ay olan tüpe konunca donar ve kar olur.",
+                Start = "Bu bölgede kar ile yağmur birbirine dönüşür.", Demo = Demo("aaa/c/bbb/a", new SandboxProps { Reaction = true }),
+                Steps = new[] { T(1, 2, "Kar yağmurun üstüne konmaz!"), M(1, 0, "Karı güneşin üstüne koydun: eridi, yağmur oldu!"), M(0, 2, "Yağmuru yağmurlara taşı."), M(3, 0, "Güneşler de tamam. Bitti!") } },
+            new() { Id = "bulletin", Name = "Hava Durumu Bülteni",
+                Rule = "Her 3 hamlede bir bültendeki sıradaki hava düşer. Parlayan tüplerden birine dokunup yerini sen seç.",
+                Start = "Üstte bülten var: sıradaki havalar orada.", Demo = Demo("ab/ba/a/bb/", new SandboxProps { Queue = "a", QueueEvery = 3 }),
+                Steps = new[] { M(0, 3, "1. hamle. Bültenden hava düşmesine 2 hamle var."), M(1, 2, "2. hamle. 1 hamle kaldı."), M(1, 3, "3. hamle: bültenden güneş düştü! Parlayan tüplerden birini seç."),
+                    T(-1, 3, "Dolu tüpe konmaz!"), M(-1, 2, "Güneşi güneşlerin yanına koydun."), M(0, 2, "Güneşleri birleştir. Bülten boş, bitti!") } },
+            new() { Id = "echo", Name = "Yankı",
+                Rule = "Yankı rozetli tüpten yaptığın hamle, 2 hamle sonra kendiliğinden tekrarlanır; yapılamazsa söner.",
+                Start = "Soldaki tüpte yankı rozeti var.", Demo = Demo("bbab/b/aaa/cc/cc", new SandboxProps { Echo = new[] { 0 } }),
+                Steps = new[] { M(0, 1, "Yankı tüpünden yağmur taşıdın. Bu hamle 2 hamle sonra kendiliğinden tekrarlanacak."), M(0, 2, "Güneşi güneşlere taşı."),
+                    M(3, 4, "Karları birleştir. Yankı geldi: yağmurlar kendiliğinden aktı. Bitti!") } },
         };
     }
 }

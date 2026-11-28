@@ -105,18 +105,26 @@ namespace Cloudora.Sandbox
                 {
                     var step = _region.Steps[k];
                     var views = _board.Views;
-                    views[step.From].SetSelected(true);
-                    yield return new WaitForSecondsRealtime(SelectSeconds);
-                    views[step.From].SetSelected(false);
+                    bool place = step.From < 0; // bülten yerleştirmesi: seçili kaynak yok
+                    if (!place)
+                    {
+                        views[step.From].SetSelected(true);
+                        yield return new WaitForSecondsRealtime(SelectSeconds);
+                        views[step.From].SetSelected(false);
+                    }
+                    else yield return new WaitForSecondsRealtime(SelectSeconds);
                     if (step.Try) views[step.To].PlayInvalidFeedback();
                     else
                     {
-                        int count = SandboxRules.CanMove(s, step.From, step.To);
-                        var type = s.Tubes[step.From][s.Tubes[step.From].Count - 1];
                         var was = new bool[s.Config.N];
                         for (int i = 0; i < was.Length; i++) was[i] = SandboxRules.Complete(s, i);
-                        if (_animator) yield return _animator.Animate(views[step.From], views[step.To], type, count);
-                        var r = SandboxRules.Move(s, step.From, step.To);
+                        if (!place && _animator)
+                        {
+                            int count = SandboxRules.CanMove(s, step.From, step.To);
+                            var type = s.Tubes[step.From][s.Tubes[step.From].Count - 1];
+                            yield return _animator.Animate(views[step.From], views[step.To], type, count);
+                        }
+                        var r = SandboxRules.Apply(s, step.From, step.To);
                         _board.Sync();
                         if (r != null)
                         {
@@ -125,6 +133,10 @@ namespace Cloudora.Sandbox
                             foreach (int i in r.Milled) _board.Pulse(i, new Color(1f, .78f, .38f));
                             if (r.Linked >= 0) _board.Pulse(r.Linked, new Color(.62f, .93f, 1f));
                             foreach (int i in r.Dripped) _board.Pulse(i, new Color(.62f, .93f, 1f));
+                            foreach (var (from, to, type) in r.Flows) _board.Flow(from, to, type);
+                            foreach (var (from, to, _) in r.Echoed) { _board.Pulse(from, new Color(.72f, .6f, 1f)); _board.Pulse(to, new Color(.72f, .6f, 1f)); }
+                            if (r.Reacted) _board.Pulse(step.To, new Color(.8f, .95f, 1f));
+                            if (place) _board.Pulse(step.To, new Color(1f, .84f, .36f));
                         }
                         for (int i = 0; i < was.Length; i++) if (!was[i] && SandboxRules.Complete(s, i)) views[i].PlaySolvedFeedback();
                     }

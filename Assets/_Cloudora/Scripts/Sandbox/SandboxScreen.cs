@@ -66,6 +66,7 @@ namespace Cloudora.Sandbox
             SafeAreaFitter.Attach(safeGo); _safe = (RectTransform)safeGo.transform;
             BuildPlay();
             _board = SandboxBoardView.Attach(boardRect, _play);
+            _board.QueueBelow = true;
             BuildResult();
             BuildList();
             _intro = SandboxIntro.Create(_safe, _prefab, _animator);
@@ -180,17 +181,27 @@ namespace Cloudora.Sandbox
             var meta = SandboxCatalog.Region(region);
             _title.text = meta.Name;
             _subtitle.text = $"Bölge {region + 1} - Bölüm {level + 1} / {SandboxCatalog.LevelsPerRegion}";
-            _rule.text = meta.Rule;
+            RefreshRule();
             RefreshButtons();
             if (intro) _intro.Show(meta, null);
         }
 
         private void RefreshButtons() => _undoButton.interactable = _undo.Count > 0 && !_busy;
 
+        private void RefreshRule() => _rule.text = _state != null && _state.Pending
+            ? "Bültenden hava düştü: parlayan tüplerden birine dokunup yerini seç."
+            : SandboxCatalog.Region(_region).Rule;
+
         public void OnTubeClicked(int i)
         {
             if (_busy || _over || _state == null || IsIntroOpen) return;
             var views = _board.Views;
+            if (_state.Pending)
+            {
+                if (SandboxRules.CanPlace(_state, i)) StartCoroutine(PerformPlace(i));
+                else { views[i].PlayInvalidFeedback(); _feedback?.Invalid(); }
+                return;
+            }
             if (_selected < 0)
             {
                 if (_state.Tubes[i].Count == 0 || SandboxRules.Locked(_state, i)) { if (SandboxRules.Locked(_state, i)) { views[i].PlayInvalidFeedback(); _feedback?.Invalid(); } return; }
@@ -228,7 +239,30 @@ namespace Cloudora.Sandbox
             PlayEffects(r, b);
             for (int i = 0; i < wasComplete.Length; i++)
                 if (!wasComplete[i] && SandboxRules.Complete(_state, i)) { views[i].PlaySolvedFeedback(); _feedback?.Solved(); }
+            yield return Finish();
+        }
 
+        // Bülten yerleştirmesi: ayrı hamle türü, Geri Al'a girer.
+        private IEnumerator PerformPlace(int i)
+        {
+            _busy = true; RefreshButtons();
+            var before = _state.Clone();
+            var wasComplete = new bool[_state.Config.N];
+            for (int k = 0; k < wasComplete.Length; k++) wasComplete[k] = SandboxRules.Complete(_state, k);
+            var r = SandboxRules.Place(_state, i);
+            _undo.Push(before);
+            _board.Sync();
+            _feedback?.Move();
+            PlayEffects(r, i);
+            _board.Pulse(i, new Color(1f, .84f, .36f));
+            for (int k = 0; k < wasComplete.Length; k++)
+                if (!wasComplete[k] && SandboxRules.Complete(_state, k)) { _board.Views[k].PlaySolvedFeedback(); _feedback?.Solved(); }
+            yield return Finish();
+        }
+
+        private IEnumerator Finish()
+        {
+            RefreshRule();
             if (SandboxRules.Solved(_state))
             {
                 _over = true; MarkDone(_region, _level);
@@ -251,11 +285,18 @@ namespace Cloudora.Sandbox
             foreach (int i in r.Iced) _board.Pulse(i, Ice);
             foreach (int i in r.Thawed) _board.Pulse(i, Ice);
             foreach (int i in r.Opened) _board.Pulse(i, Gold);
+            foreach (var (from, to, type) in r.Flows) _board.Flow(from, to, type);
+            foreach (var (from, to, _) in r.Echoed) { _board.Pulse(from, Violet); _board.Pulse(to, Violet); }
+            if (r.Reacted) _board.Pulse(target, Ice);
         }
 
         public static bool HasLegalMove(SandboxState s)
         {
-            for (int a = 0; a < s.Config.N; a++) for (int b = 0; b < s.Config.N; b++) if (SandboxRules.CanMove(s, a, b) > 0) return true;
+            for (int b = 0; b < s.Config.N; b++)
+            {
+                if (SandboxRules.CanPlace(s, b)) return true;
+                for (int a = 0; a < s.Config.N; a++) if (SandboxRules.CanMove(s, a, b) > 0) return true;
+            }
             return false;
         }
 
@@ -265,6 +306,7 @@ namespace Cloudora.Sandbox
             Deselect();
             _state = _undo.Pop(); _over = false;
             _board.SetState(_state);
+            RefreshRule();
             _result.gameObject.SetActive(false);
             RefreshButtons();
         }

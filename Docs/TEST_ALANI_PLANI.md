@@ -47,6 +47,24 @@ Her bölge 5 bölüm, sıra Kolay → Çok Zor. Toplam 80 bölüm.
 
 Faz 1–5 tamam, Faz 6 doğrulama: EditMode 225 / 224 / 0 / 1; Play Mode elle oynama, APK ve cihaz denenmedi.
 
+## Bölge 17–31 (Efe, 2026-11-28)
+
+15 yeni mekanik, her biri 5 bölüm, 4 partide. Her parti: kural testleri → kural ve çözücü → üretici ve 5 bölüm → katalog ve anlatım → rozet ve görsel → önizleme → kayıt → yerel commit → Efe'nin onayı.
+
+- Ek durum taşıyan her mekanik bu durumu çözücünün durum anahtarına ekler; Geri Al bütün ek durumu geri alır.
+- Bölümler `SandboxLevelDataExtra.Generated.cs` dosyasına yazılır (`SandboxLevelGenerator.RunBatchExtra`); ilk 16 bölgenin verisi değişmez.
+- Mekanik kapatılınca aynı çözüm bozulmalı (`MechanicMatters`); bozulmuyorsa bölüm alınmaz.
+- Ağ, konum izni ve yeni paket yok.
+
+| Parti | Bölgeler | Durum |
+|---|---|---|
+| 1 | 17 Birleşik Kaplar, 18 Erime Tepkimesi, 19 Hava Durumu Bülteni, 20 Yankı | tamam (2026-11-28 10:58 +03); EditMode 237 / 236 / 0 / 1 |
+| 2 | 21 Termometre Bulutu, 22 Gökkuşağı Doğumu, 23 Şimşek Zinciri, 24 Nefes Alan Bulut | Efe'nin onayı bekleniyor |
+| 3 | 25 Jet Akımı, 26 Eğ, 27 Gün Dönümü, 28 Mevsim Takvimi | bekliyor |
+| 4 | 29 Köylü Siparişleri, 30 Canlı Hava, 31 Ortak Gök | bekliyor |
+
+Parti 1 kararları (Efe): bülten yalnızca uyumlu tüplere, yerleştirme sayaca girmez; yankı yeni yankı doğurmaz; erime için kar güneşin, yağmur ayın üstüne konabilir.
+
 ## HTML'de görülen tutarsızlıklar
 
 - Karma metni "159–160 dördü birden" diyor; üretici kodu en fazla 3 mekanik seçiyor. Kod esas alınır.

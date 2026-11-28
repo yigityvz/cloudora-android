@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using Cloudora.Puzzle;
+using Cloudora.Sandbox;
+using UnityEditor;
+using UnityEngine;
+
+namespace Cloudora.Editor.Sandbox
+{
+    // Test Alanı bölge 17 ve sonrası (Efe'nin 2026-11-28 listesi). İlk 16 bölgenin verisine dokunmaz:
+    // çıktı ayrı dosyadır (SandboxLevelDataExtra.Generated.cs). Her bölüm çözücüyle doğrulanır ve
+    // mekanik kapatılınca aynı çözüm bozulmalıdır (yoksa bölüm alınmaz).
+    public static partial class SandboxLevelGenerator
+    {
+        public const string ExtraOutputPath = "Assets/_Cloudora/Scripts/Sandbox/SandboxLevelDataExtra.Generated.cs";
+
+        public static SandboxLevel GenerateExtra(string mech, int diff, int seed, int limit = 250000)
+        {
+            var r = new Rng(seed);
+            int colors = ColorCount[diff];
+            if (mech == "reaction") return GenerateReactionBackward(diff, seed, r, limit);
+            for (int attempt = 0; attempt < 400; attempt++)
+            {
+                var types = Shuffle(Enumerable.Range(0, 6).Select(x => (WeatherType)x).ToList(), r).Take(colors).ToList();
+
+                var pool = Shuffle(types.SelectMany(t => new[] { t, t, t, t }).ToList(), r);
+                var p = new SandboxProps();
+                var queue = new List<WeatherType>();
+                if (mech == "bulletin")
+                {
+                    int k = diff == 0 ? 2 : diff == 1 ? 3 : 4;
+                    for (int i = 0; i < k; i++) { int at = r.Below(pool.Count); queue.Add(pool[at]); pool.RemoveAt(at); }
+                    p.Queue = new string(queue.Select(SandboxRules.ToCode).ToArray()); p.QueueEvery = 3;
+                }
+                var tubes = new List<List<WeatherType>>();
+                for (int t = 0; t * SandboxRules.Capacity < pool.Count; t++) tubes.Add(pool.Skip(t * SandboxRules.Capacity).Take(SandboxRules.Capacity).ToList());
+                int full = tubes.Count(t => t.Count == SandboxRules.Capacity);
+                tubes.Add(new List<WeatherType>()); tubes.Add(new List<WeatherType>());
+                int many = diff < 2 ? 1 : 2;
+
+                if (mech == "pipes")
+                {
+                    var starts = Shuffle(Enumerable.Range(0, full - 1).ToList(), r);
+                    var used = new HashSet<int>(); var pipes = new List<int>();
+                    foreach (int i in starts) { if (pipes.Count / 2 >= many) break; if (used.Contains(i) || used.Contains(i + 1)) continue; used.Add(i); used.Add(i + 1); pipes.Add(i); pipes.Add(i + 1); }
+                    p.Pipes = pipes.ToArray();
+                }
+                if (mech == "echo") p.Echo = Shuffle(Enumerable.Range(0, full).ToList(), r).Take(many).OrderBy(x => x).ToArray();
+
+                var level = new SandboxLevel { Tubes = tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())).ToArray(), Props = p };
+                var st = SandboxRules.Create(level);
+                level.Tubes = st.Tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())).ToArray();
+                if (Enumerable.Range(0, st.Config.N).Any(i => SandboxRules.Complete(st, i))) continue;
+                if (!Stable(st)) continue;
+                var sol = SandboxRules.Solve(st, limit);
+                if (sol == null || sol.Count < colors * 2) continue;
+                if (!MechanicMatters(level, mech, sol)) continue;
+                level.Solution = sol.Count;
+                level.Seed = seed;
+                return level;
+            }
+            return null;
+        }
+
+        private static List<WeatherType> ReactionTypes(int diff, Rng r)
+        {
+            int colors = ColorCount[diff];
+            var types = new List<WeatherType> { WeatherType.Sun, WeatherType.Rain, WeatherType.Snow };
+            if (diff >= 2) types.Add(WeatherType.Moon);
+            var extra = Shuffle(new List<WeatherType> { WeatherType.Wind, WeatherType.Lightning, WeatherType.Moon }.Where(x => !types.Contains(x)).ToList(), r);
+            while (types.Count < colors) { types.Add(extra[0]); extra.RemoveAt(0); }
+            return types;
+        }
+
+        // Erime Tepkimesi: renk sayısı değiştiği için çözülmüş tahtadan geriye doğru üretilir (Efe'nin talimatı).
+        // Her ters hamle, ileri yönde yasal bir dökümün tersidir; ters tepkime: güneşin üstündeki yağmur grubu kar olarak,
+        // ayın üstündeki kar grubu yağmur olarak geri alınır. Böylece bölüm yapı gereği çözülebilir; çözücü en kısa yolu ölçer.
+        private static SandboxLevel GenerateReactionBackward(int diff, int seed, Rng r, int limit)
+        {
+            int colors = ColorCount[diff], need = diff == 0 ? 1 : 2, steps = 18 + diff * 10;
+            for (int attempt = 0; attempt < 200; attempt++)
+            {
+                var types = ReactionTypes(diff, r);
+                var tubes = types.Select(x => Enumerable.Repeat(x, SandboxRules.Capacity).ToList()).ToList();
+                tubes.Add(new List<WeatherType>()); tubes.Add(new List<WeatherType>());
+                int reactions = 0, done = 0;
+                for (int k = 0; k < steps * 8 && done < steps; k++)
+                {
+                    int y = r.Below(tubes.Count); var Y = tubes[y];
+                    if (Y.Count == 0) continue;
+                    var c = Y[Y.Count - 1]; int g = SandboxRules.TopGroup(Y), n = 1 + r.Below(g);
+                    WeatherType? below = Y.Count - n - 1 >= 0 ? Y[Y.Count - n - 1] : null;
+                    bool inverse = below.HasValue && ((c == WeatherType.Rain && below == WeatherType.Sun) || (c == WeatherType.Snow && below == WeatherType.Moon));
+                    bool react = inverse && reactions < need * 2 && r.Next() < .6;
+                    var w = react ? (c == WeatherType.Rain ? WeatherType.Snow : WeatherType.Rain) : c;
+                    if (!react && below.HasValue && below.Value != c) continue; // ileri döküm normal uyum ister
+                    var targets = Enumerable.Range(0, tubes.Count).Where(x => x != y && tubes[x].Count + n <= SandboxRules.Capacity && (tubes[x].Count == 0 || tubes[x][tubes[x].Count - 1] != w)).ToList();
+                    if (targets.Count == 0) continue;
+                    var X = tubes[targets[r.Below(targets.Count)]];
+                    Y.RemoveRange(Y.Count - n, n);
+                    for (int i = 0; i < n; i++) X.Add(w);
+                    if (react) reactions++;
+                    done++;
+                }
+                if (reactions < need) continue;
+                tubes = Shuffle(tubes, r);
+                var level = new SandboxLevel { Tubes = tubes.Select(x => new string(x.Select(SandboxRules.ToCode).ToArray())).ToArray(), Props = new SandboxProps { Reaction = true } };
+                var st = SandboxRules.Create(level);
+                if (Enumerable.Range(0, st.Config.N).Any(i => SandboxRules.Complete(st, i))) continue;
+                var sol = SandboxRules.Solve(st, limit);
+                if (sol == null || sol.Count < colors * 2) continue;
+                if (!MechanicMatters(level, "reaction", sol)) continue;
+                level.Solution = sol.Count; level.Seed = seed;
+                return level;
+            }
+            return null;
+        }
+
+        // Birleşik Kaplar başlangıçta dengede olmalı (ilk hamleden önce akış olmasın).
+        private static bool Stable(SandboxState s)
+        {
+            foreach (var pipe in s.Config.Pipes) if (Math.Abs(s.Tubes[pipe[0]].Count - s.Tubes[pipe[1]].Count) >= 2) return false;
+            return true;
+        }
+
+        public static SandboxProps WithoutMechanic(SandboxProps p, string mech)
+        {
+            var q = new SandboxProps
+            {
+                Dark = p.Dark, Frost = p.Frost, Tornado = p.Tornado, Drizzle = p.Drizzle, Well = p.Well, Thin = p.Thin, Mirror = p.Mirror, Mill = p.Mill,
+                Links = p.Links, Seal = p.Seal, Storm = p.Storm, Drip = p.Drip, Every = p.Every,
+                Pipes = p.Pipes, Reaction = p.Reaction, Queue = p.Queue, QueueEvery = p.QueueEvery, Echo = p.Echo, EchoDelay = p.EchoDelay
+            };
+            switch (mech)
+            {
+                case "pipes": q.Pipes = null; break;
+                case "reaction": q.Reaction = false; break;
+                case "bulletin": q.Queue = null; break;
+                case "echo": q.Echo = null; break;
+                default: throw new ArgumentException("Bilinmeyen mekanik: " + mech);
+            }
+            return q;
+        }
+
+        // Mekanik çözümde gerçekten devrede mi: olay en az bir kez olmalı ve mekanik kapatılınca aynı çözüm bozulmalı.
+        public static bool MechanicMatters(SandboxLevel level, string mech, List<(int from, int to)> sol)
+        {
+            var on = SandboxRules.Create(level); bool happened = false;
+            foreach (var (a, b) in sol)
+            {
+                var res = SandboxRules.Apply(on, a, b);
+                if (res == null) return false;
+                happened |= mech switch
+                {
+                    "pipes" => res.Flows.Count > 0,
+                    "reaction" => res.Reacted,
+                    "bulletin" => res.Placed >= 0,
+                    "echo" => res.Echoed.Count > 0,
+                    _ => false
+                };
+            }
+            if (!happened || !SandboxRules.Solved(on)) return false;
+            var off = SandboxRules.Create(new SandboxLevel { Tubes = level.Tubes, Props = WithoutMechanic(level.Props, mech) });
+            foreach (var (a, b) in sol)
+            {
+                if (!SandboxRules.CanApply(off, a, b)) return true;
+                SandboxRules.Apply(off, a, b);
+            }
+            return !SandboxRules.Solved(off);
+        }
+
+        public static List<SandboxLevel> RegionExtra(string mech, int regionNumber)
+        {
+            var result = new List<(int diff, SandboxLevel level)>();
+            var seen = new HashSet<string>();
+            int seed = regionNumber * 1000;
+            foreach (int diff in Difficulties)
+            {
+                SandboxLevel level = null;
+                while (level == null)
+                {
+                    seed++;
+                    var candidate = GenerateExtra(mech, diff, seed);
+                    if (candidate != null && seen.Add(string.Join("/", candidate.Tubes) + SandboxCodeWriter.Props(candidate.Props))) level = candidate;
+                    if (seed > regionNumber * 1000 + 900) throw new InvalidOperationException($"{mech} zorluk {diff}: bölüm bulunamadı");
+                }
+                result.Add((diff, level));
+                Debug.Log($"CLOUDORA_SANDBOX_LEVEL {regionNumber} {mech} zorluk {diff}: tohum {seed}, {level.Solution} hamle");
+            }
+            return result.OrderBy(x => x.diff).ThenBy(x => x.level.Solution).Select(x => x.level).ToList();
+        }
+
+        [MenuItem("Cloudora/Test Alanı/Ek Bölgeleri Üret (17+)")]
+        public static void GenerateExtraFromMenu() => WriteExtra();
+
+        // Batch: Unity.exe -batchmode -quit -projectPath <proje> -executeMethod Cloudora.Editor.Sandbox.SandboxLevelGenerator.RunBatchExtra
+        public static void RunBatchExtra()
+        {
+            try { WriteExtra(); Debug.Log("CLOUDORA_SANDBOX_EXTRA PASS"); EditorApplication.Exit(0); }
+            catch (Exception e) { Debug.LogError("CLOUDORA_SANDBOX_EXTRA FAIL " + e); EditorApplication.Exit(1); }
+        }
+
+        public static void WriteExtra()
+        {
+            var sb = new StringBuilder();
+            sb.Append("// <auto-generated>\r\n// Cloudora.Editor.Sandbox.SandboxLevelGenerator.WriteExtra tarafından üretildi. Elle düzenlemeyin.\r\n// </auto-generated>\r\n");
+            sb.Append("namespace Cloudora.Sandbox\r\n{\r\n    public static partial class SandboxCatalog\r\n    {\r\n        private static readonly SandboxLevel[][] GeneratedLevelsExtra =\r\n        {\r\n");
+            for (int region = SandboxCatalog.BaseRegionCount; region < SandboxCatalog.RegionIds.Length; region++)
+            {
+                string id = SandboxCatalog.RegionIds[region];
+                var levels = RegionExtra(id, region + 1);
+                sb.Append($"            new[] // {region + 1}. {id}\r\n            {{\r\n");
+                foreach (var level in levels)
+                    sb.Append("                new SandboxLevel { Tubes = new[] { ")
+                      .Append(string.Join(", ", level.Tubes.Select(t => "\"" + t + "\"")))
+                      .Append(" }, Props = ").Append(SandboxCodeWriter.Props(level.Props))
+                      .Append($", Solution = {level.Solution}, Seed = {level.Seed} }},\r\n");
+                sb.Append("            },\r\n");
+                Debug.Log($"CLOUDORA_SANDBOX_REGION {region + 1} {id}: " + string.Join(", ", levels.Select(l => l.Solution)));
+            }
+            sb.Append("        };\r\n    }\r\n}\r\n");
+            File.WriteAllText(ExtraOutputPath, sb.ToString(), new UTF8Encoding(false));
+            AssetDatabase.ImportAsset(ExtraOutputPath);
+        }
+    }
+}
