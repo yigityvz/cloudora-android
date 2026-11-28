@@ -4,6 +4,20 @@ Efe'nin ayrı çalışma kopyasında (dal `efe-ses`, taban `main@072606c`) yapı
 
 ---
 
+## 2026-11-28 18:04 +03 — Test Alanı Parti 2: bölge 21-24 (dal efe-sandbox; commit yerel, push yok)
+- **Mekanikler:** 21 Termometre Bulutu, 22 Gökkuşağı Doğumu, 23 Şimşek Zinciri, 24 Nefes Alan Bulut.
+- **Efe'nin kararları (soruldu):** gökkuşağı dökerken de joker (her rengin üstüne konur, her renk onun üstüne konur); şimşek komşu tüpteki kırağıyı tamamen kaldırır (mühür ve kara bulut gibi); nefes alan tüpe her renk konabilir (aynı renk ya da boş: +1, en çok 6; farklı renk: -1, en az 2; yükseklik altına inecekse hamle reddedilir).
+- **Verdiğim kararlar:** Nefes Alan Bulut'ta kapasite önce değişir, sonra dökülür (yoksa aynı renk her konduğunda tüp büyüyeceği için hiç tamamlanamazdı). "En yüksek tamamlanmamış tüp" = en çok havası olan boş olmayan tüp, eşitlikte soldaki. Gökkuşağı çifti doğduğunda tamamlanmamış tüp yoksa çift yine harcanır. Tamamlanma tanımı genelleşti: tüp kapasitesi kadar dolu ve tek renk (gökkuşağı her rengin yerine geçer); ince bulut yine hiç tamamlanmaz.
+- **Durum anahtarı ve Geri Al:** tüp kapasiteleri, şimşekle kalkan kırağı/kara bulut, doğmuş gökkuşağı çiftleri anahtarda ve `Clone`'da. Termometre durum taşımaz (yalnızca tüp içeriğine bakar).
+- **Üretici:** rastgele tahta + mekanik + çözücü; mekanik kapatılınca aynı çözüm bozulmalı. Termometrede bazı yağmurlar kar olarak başlar; gökkuşağında bir renkten bir hava eksik, yerine tek başına yabancı bir hava; şimşekte her bölümde en az bir engel (mühür, kara bulut ya da kırağı); nefeste boş tüplerden biri (zorlarda ikisi) küçük kapasiteyle başlar.
+- **Kendi kararım ve sorun:** Nefes Alan Bulut'ta 5 renkli tahtada çözücü bitmedi (her renk konabildiği için durum sayısı patlıyor; 30 dakikada tek bölüm çıkmadı). Bu bölgede en çok 4 renk var; zor bölümlerin zorluğu 2 nefes alan tüpten geliyor. Bu yüzden zor bölümler hamle olarak kısa: 9, 10, 11, 8, 9.
+- **Bölümler (en kısa çözüm, hamle):** Termometre 9, 10, 9, 15, 18 · Gökkuşağı 8, 10, 10, 15, 16 · Şimşek 8, 9, 13, 16, 16 · Nefes 9, 10, 11, 8, 9. Bölge 17-20'nin bölümleri aynı tohumlarla aynı çıktı.
+- **Görsel:** yeni simgeler termometre (sıcaklık +/-) ve nefes (kapasite); nefes alan tüpün camı kapasitesine göre yeniden çizilir; termometre, şimşek, gökkuşağı ve nefes olaylarında tüp parlar. Termometre ve Gökkuşağı kural cümleleri 3 satıra taştığı için kısaltıldı.
+- **Testler:** `SandboxRulesBatch2Tests` 11 test (her anlatım adımı, soğuk termometre, gökkuşağı jokeri ve çift başına bir kez, şimşeğin kırağı/kara bulut kaldırması, nefesin daralması ve sınırları, anahtar ve kopya).
+- **Doğrulama:** tam EditMode 249 / 247 / 0 / 2 (atlanan: elle ölçüm, elle çalıştırılan oynanış kaydı). Oynanış kaydı (`Logs/SandboxPlaytest/`): 24 bölgenin 24'ü çözüldü; 21-24 anlatım ve 1. bölüm görselleri incelendi.
+- **Not:** `RunBatchExtra` her seferinde 17. bölgeden itibaren hepsini yeniden üretiyor; Nefes yüzünden şu an ~25 dakika sürüyor.
+- **Denenmeyen:** elle oynama, APK, cihaz.
+
 ## 2026-11-28 12:56 +03 — Test Alanı oynanış denetimi: bölge 1-20 (commit yerel, push yok)
 - **Kullanıcı:** Parti 2'den önce bütün mekaniklerde mantık hatası var mı, son kullanıcı gibi Unity'de test et; buhar anlaşılmıyor ve hep üstte başlıyor; anlatım ve uygulama 5 yaşındaki çocuktan 75 yaşındakine kadar anlaşılır olsun (zorluk bunun dışında).
 - **Yöntem:** `Tests/Editor/SandboxPlaytestCapture.cs` (Explicit, elle çalıştırılır): Play Mode'da her bölgenin anlatımını izler, 1. bölümü tüplere dokunarak gerçek animasyonlarla çözer, her adımda görüntü alır (`Logs/SandboxPlaytest/`). 20 bölgenin 20'si çözüldü; görüntüler tek tek incelendi.

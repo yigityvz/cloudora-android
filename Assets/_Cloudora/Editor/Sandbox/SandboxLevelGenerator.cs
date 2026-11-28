@@ -141,7 +141,7 @@ namespace Cloudora.Editor.Sandbox
         public static HashSet<int> SpecialTubes(SandboxProps p)
         {
             var s = new HashSet<int>();
-            foreach (var a in new[] { p.Dark, p.Frost, p.Tornado, p.Drizzle, p.Mirror, p.Mill, p.Links, p.Well, p.Thin, p.Pipes, p.Echo })
+            foreach (var a in new[] { p.Dark, p.Frost, p.Tornado, p.Drizzle, p.Mirror, p.Mill, p.Links, p.Well, p.Thin, p.Pipes, p.Echo, p.Thermo })
                 if (a != null) foreach (int i in a) s.Add(i);
             return s;
         }
@@ -216,7 +216,9 @@ namespace Cloudora.Editor.Sandbox
             Ints("Well", p.Well); Ints("Thin", p.Thin); Ints("Mirror", p.Mirror); Ints("Mill", p.Mill); Ints("Links", p.Links);
             Pairs("Seal", p.Seal); Pairs("Storm", p.Storm); Pairs("Drip", p.Drip);
             if (p.Drip != null && p.Drip.Length > 0) parts.Add($"Every = {p.Every}");
-            Ints("Pipes", p.Pipes); Ints("Echo", p.Echo);
+            Ints("Pipes", p.Pipes); Ints("Echo", p.Echo); Ints("Thermo", p.Thermo); Pairs("Breath", p.Breath);
+            if (p.RainbowBirth) parts.Add("RainbowBirth = true");
+            if (p.LightningChain) parts.Add("LightningChain = true");
             if (p.Reaction) parts.Add("Reaction = true");
             if (!string.IsNullOrEmpty(p.Queue)) parts.Add($"Queue = \"{p.Queue}\", QueueEvery = {p.QueueEvery}");
             return parts.Count == 0 ? "new SandboxProps()" : "new SandboxProps { " + string.Join(", ", parts) + " }";

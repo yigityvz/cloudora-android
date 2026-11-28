@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Cloudora.Sandbox
 {
     // Test Alanı rozet simgeleri: okuma bilmeyen çocuk da tanısın diye yazı yerine çizgi simge (24 birimlik ızgara).
-    public enum SandboxIconKind { None, Lock, Frost, Ice, Storm, Drip, Dark, Tornado, Drizzle, Well, Thin, Mirror, Mill, Link, Pipe, Echo }
+    public enum SandboxIconKind { None, Lock, Frost, Ice, Storm, Drip, Dark, Tornado, Drizzle, Well, Thin, Mirror, Mill, Link, Pipe, Echo, Thermo, Breath }
 
     [RequireComponent(typeof(CanvasRenderer))]
     public sealed class SandboxIcon : MaskableGraphic
@@ -75,6 +75,13 @@ namespace Cloudora.Sandbox
                 case SandboxIconKind.Pipe:
                     L(vh, -8, 9, -8, -4); L(vh, 8, 9, 8, -4); Arc(new Vector2(0, -4), 8, Mathf.PI, Mathf.PI * 2, vh);
                     L(vh, -4, 9, -4, -4); L(vh, 4, 9, 4, -4); Arc(new Vector2(0, -4), 4, Mathf.PI, Mathf.PI * 2, vh);
+                    break;
+                case SandboxIconKind.Thermo:
+                    Arc(new Vector2(0, -6), 4.5f, 0, Mathf.PI * 2, vh); L(vh, -2.2f, -2, -2.2f, 9); L(vh, 2.2f, -2, 2.2f, 9); Arc(new Vector2(0, 9), 2.2f, 0, Mathf.PI, vh);
+                    break;
+                case SandboxIconKind.Breath:
+                    Box(vh, -4, -5, 4, 5); L(vh, 0, 7, 0, 11); L(vh, 0, 11, -2.5f, 8.5f); L(vh, 0, 11, 2.5f, 8.5f);
+                    L(vh, 0, -7, 0, -11); L(vh, 0, -11, -2.5f, -8.5f); L(vh, 0, -11, 2.5f, -8.5f);
                     break;
                 case SandboxIconKind.Echo:
                     Arc(new Vector2(-6, 0), 4, -1f, 1f, vh); Arc(new Vector2(-6, 0), 9, -.9f, .9f, vh); Arc(new Vector2(-6, 0), 14, -.8f, .8f, vh);

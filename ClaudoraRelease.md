@@ -4,6 +4,10 @@ Claude Code tarafından bu projede yapılan her işlemin kaydı. En yeni kayıt 
 
 ---
 
+## 2026-11-28 18:04 +03 — Efe: Test Alanı bölge 21-24 (dal efe-sandbox)
+- Termometre Bulutu, Gökkuşağı Doğumu, Şimşek Zinciri, Nefes Alan Bulut; 20 bölüm. Ayrıntı: `EfeRelease.md` (2026-11-28 18:04 +03), plan: `Docs/TEST_ALANI_PLANI.md`.
+- Değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde; ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 249 / 247 / 0 / 2. Push yok.
+
 ## 2026-11-28 12:56 +03 — Efe: Test Alanı oynanış denetimi (dal efe-sandbox)
 - Bölge 1-20 Play Mode'da oyuncu gibi oynatılıp görüntüyle incelendi. Tamamlanmış tüp artık kilitli (ana oyunla aynı), prizma tepede başlar, buhar/kum yerine giderken görünür, rozetler simgeli. 8 Test Alanı bölümü yeniden üretildi.
 - Ayrıntı: `EfeRelease.md` (2026-11-28 12:56 +03). Ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 240 / 238 / 0 / 2. Push yok.

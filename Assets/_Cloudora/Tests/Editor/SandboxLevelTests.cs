@@ -12,7 +12,7 @@ namespace Cloudora.Tests.Editor
         public void RegionsWithFiveLevelsEach()
         {
             Assert.That(SandboxCatalog.BaseRegionCount, Is.EqualTo(16));
-            Assert.That(SandboxCatalog.RegionCount, Is.EqualTo(20), "16 HTML bölgesi + bölge 17-20");
+            Assert.That(SandboxCatalog.RegionCount, Is.EqualTo(24), "16 HTML bölgesi + bölge 17-24");
             for (int r = 0; r < SandboxCatalog.RegionCount; r++)
             {
                 Assert.That(SandboxCatalog.Region(r).Id, Is.EqualTo(SandboxCatalog.RegionIds[r]));

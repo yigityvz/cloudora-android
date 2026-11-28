@@ -178,7 +178,7 @@ namespace Cloudora.Sandbox
             _state = SandboxRules.Create(SandboxCatalog.Level(region, level));
             _list.gameObject.SetActive(false); _result.gameObject.SetActive(false); _play.gameObject.SetActive(true);
             _board.Build(_state, _prefab, OnTubeClicked);
-            _layout.Configure(_state.Config.N, SandboxRules.Capacity);
+            _layout.Configure(_state.Config.N, _state.Config.HasBreath ? SandboxRules.BreathMax : SandboxRules.Capacity);
             var meta = SandboxCatalog.Region(region);
             _title.text = meta.Name;
             _subtitle.text = $"Bölge {region + 1} - Bölüm {level + 1} / {SandboxCatalog.LevelsPerRegion}";
@@ -314,6 +314,10 @@ namespace Cloudora.Sandbox
             foreach (var (from, to, type) in r.Flows) _board.Flow(from, to, type);
             foreach (var (from, to, _) in r.Echoed) if (_state.Tubes[to].Count > 0) _board.Ghost(from, to, _state.Tubes[to][_state.Tubes[to].Count - 1]);
             if (r.Reacted) _board.Pulse(target, Ice);
+            foreach (int i in r.Thermo) _board.Pulse(i, Ice);
+            foreach (int i in r.Struck) _board.Pulse(i, Gold);
+            if (r.Rainbow >= 0) _board.Pulse(r.Rainbow, new Color(.95f, .55f, .78f));
+            if (r.Breathed >= 0) _board.Pulse(r.Breathed, r.BreathDelta > 0 ? Cyan : Amber);
         }
 
         public static bool HasLegalMove(SandboxState s)

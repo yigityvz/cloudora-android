@@ -42,20 +42,21 @@ namespace Cloudora.Sandbox
             return view;
         }
 
+        private Action<int> _onClicked;
+
         public void Build(SandboxState state, CloudContainerView prefab, Action<int> onClicked)
         {
             Clear();
+            _onClicked = onClicked;
             _state = state;
             for (int i = 0; i < state.Config.N; i++)
             {
                 int index = i;
                 var cloud = Instantiate(prefab, _board);
                 cloud.name = $"Sandbox_Cloud_{i + 1}";
-                cloud.Initialize(SandboxRules.Capacity, state.Tubes[i], _ => onClicked?.Invoke(index));
-                var shade = new GameObject("Sandbox shade", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-                shade.transform.SetParent(cloud.transform, false); shade.raycastTarget = false;
-                var sr = shade.rectTransform; sr.anchorMin = new Vector2(.12f, .03f); sr.anchorMax = new Vector2(.88f, .97f); sr.offsetMin = sr.offsetMax = Vector2.zero;
-                _views.Add(cloud); _shades.Add(shade);
+                // Nefes alan tüpün camı kapasitesine göre; ince bulut 4'lük camda üst yarısı kapalı gösterilir.
+                cloud.Initialize(state.Config.BreathStart[i] >= 0 ? state.Caps[i] : SandboxRules.Capacity, state.Tubes[i], _ => onClicked?.Invoke(index));
+                _views.Add(cloud); _shades.Add(MakeShade(cloud));
 
                 var badge = DesignUI.Panel(_overlay, "Sandbox badge", 0, 0, 64, 18, "#1e4e6ef2", "#163b55f2", 9, "#cfe9f566", 1);
                 badge.raycastTarget = false; badge.rectTransform.pivot = new Vector2(.5f, 0);
@@ -69,6 +70,14 @@ namespace Cloudora.Sandbox
                 _badges.Add(badge); _badgeIcons.Add(icons); _badgeNums.Add(nums); _badgeGlyphs.Add(glyph);
             }
             Sync();
+        }
+
+        private static Image MakeShade(CloudContainerView cloud)
+        {
+            var shade = new GameObject("Sandbox shade", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            shade.transform.SetParent(cloud.transform, false); shade.raycastTarget = false;
+            var sr = shade.rectTransform; sr.anchorMin = new Vector2(.12f, .03f); sr.anchorMax = new Vector2(.88f, .97f); sr.offsetMin = sr.offsetMax = Vector2.zero;
+            return shade;
         }
 
         public void Clear()
@@ -89,6 +98,13 @@ namespace Cloudora.Sandbox
             var c = _state.Config;
             for (int i = 0; i < _views.Count; i++)
             {
+                if (c.BreathStart[i] >= 0 && _views[i].Capacity != _state.Caps[i])
+                {
+                    // Nefes: cam yeni kapasiteyle yeniden kurulur (Initialize çocukları siler; gölge yeniden eklenir).
+                    int index = i; var click = _onClicked;
+                    _views[i].Initialize(_state.Caps[i], _state.Tubes[i], _ => click?.Invoke(index));
+                    _shades[i] = MakeShade(_views[i]);
+                }
                 _views[i].RestoreElements(_state.Tubes[i]);
                 bool sealedTube = c.Seal[i] >= 0 && !_state.Open[i];
                 var shade = _shades[i];
@@ -96,7 +112,7 @@ namespace Cloudora.Sandbox
                 sr.anchorMin = new Vector2(.12f, c.Thin[i] ? .5f : .03f);
                 if (_state.Iced[i]) shade.color = new Color(.78f, .93f, 1f, .5f);
                 else if (c.Thin[i]) shade.color = new Color(.04f, .09f, .16f, .62f);
-                else if (c.Dark[i]) shade.color = new Color(.03f, .05f, .12f, .42f);
+                else if (SandboxRules.IsDark(_state, i)) shade.color = new Color(.03f, .05f, .12f, .42f);
                 else if (sealedTube) shade.color = new Color(.05f, .08f, .15f, .3f);
                 else shade.color = Color.clear;
                 shade.enabled = shade.color.a > 0;
@@ -177,14 +193,16 @@ namespace Cloudora.Sandbox
             var c = _state.Config; var s = _state; urgent = false;
             var items = new List<(SandboxIconKind, string)>();
             if (c.Seal[i] >= 0 && !s.Open[i]) items.Add((SandboxIconKind.Lock, null));
-            if (c.Frost[i])
+            if (c.Thermo[i]) { int temp = SandboxRules.Temperature(s, i); items.Add((SandboxIconKind.Thermo, temp > 0 ? "+" + temp : temp.ToString())); }
+            if (c.BreathStart[i] >= 0) items.Add((SandboxIconKind.Breath, s.Caps[i].ToString()));
+            if (SandboxRules.IsFrost(s, i))
             {
                 if (s.Iced[i]) items.Add((SandboxIconKind.Ice, null));
                 else { int left = SandboxRules.FrostLimit - s.Timer[i]; items.Add((SandboxIconKind.Frost, left.ToString())); urgent |= left <= 1; }
             }
             if (c.Storm[i] > 0 && !s.Done[i]) { int left = Math.Max(0, c.Storm[i] - s.Moves); items.Add((SandboxIconKind.Storm, left.ToString())); urgent |= left <= 2; }
             if (c.Drip[i] >= 0) { int left = c.Every - s.Moves % c.Every; items.Add((SandboxIconKind.Drip, left.ToString())); urgent |= left == 1; }
-            if (c.Dark[i]) items.Add((SandboxIconKind.Dark, null));
+            if (SandboxRules.IsDark(s, i)) items.Add((SandboxIconKind.Dark, null));
             if (c.Tornado[i]) items.Add((SandboxIconKind.Tornado, null));
             if (c.Drizzle[i]) items.Add((SandboxIconKind.Drizzle, "1"));
             if (c.Well[i]) items.Add((SandboxIconKind.Well, null));

@@ -39,6 +39,38 @@ namespace Cloudora.Sandbox
                 new SandboxLevel { Tubes = new[] { "eeab", "bbcf", "acaf", "facc", "efeb", "", "" }, Props = new SandboxProps { Echo = new[] { 2, 4 } }, Solution = 12, Seed = 20005 },
                 new SandboxLevel { Tubes = new[] { "ddae", "cfac", "dffe", "feec", "daac", "", "" }, Props = new SandboxProps { Echo = new[] { 0, 3 } }, Solution = 13, Seed = 20004 },
             },
+            new[] // 21. thermo
+            {
+                new SandboxLevel { Tubes = new[] { "ccca", "abcb", "caba", "", "" }, Props = new SandboxProps { Thermo = new[] { 2 } }, Solution = 9, Seed = 21001 },
+                new SandboxLevel { Tubes = new[] { "acac", "bcbc", "acab", "", "" }, Props = new SandboxProps { Thermo = new[] { 0 } }, Solution = 10, Seed = 21002 },
+                new SandboxLevel { Tubes = new[] { "cfaa", "bbca", "cfcc", "fafc", "", "" }, Props = new SandboxProps { Thermo = new[] { 1 } }, Solution = 9, Seed = 21003 },
+                new SandboxLevel { Tubes = new[] { "becd", "caca", "deda", "ebca", "cdec", "", "" }, Props = new SandboxProps { Thermo = new[] { 0, 3 } }, Solution = 15, Seed = 21005 },
+                new SandboxLevel { Tubes = new[] { "dbed", "ecac", "ebec", "cadc", "caad", "", "" }, Props = new SandboxProps { Thermo = new[] { 3, 4 } }, Solution = 18, Seed = 21004 },
+            },
+            new[] // 22. rainbow
+            {
+                new SandboxLevel { Tubes = new[] { "bbea", "ecaa", "beba", "", "" }, Props = new SandboxProps { RainbowBirth = true }, Solution = 8, Seed = 22001 },
+                new SandboxLevel { Tubes = new[] { "baca", "bbaa", "cdcb", "", "" }, Props = new SandboxProps { RainbowBirth = true }, Solution = 10, Seed = 22002 },
+                new SandboxLevel { Tubes = new[] { "dbab", "bdbe", "aaae", "dcee", "", "" }, Props = new SandboxProps { RainbowBirth = true }, Solution = 10, Seed = 22003 },
+                new SandboxLevel { Tubes = new[] { "bceb", "abff", "ccae", "efdc", "abea", "", "" }, Props = new SandboxProps { RainbowBirth = true }, Solution = 15, Seed = 22004 },
+                new SandboxLevel { Tubes = new[] { "eefa", "febf", "dbad", "ddca", "beba", "", "" }, Props = new SandboxProps { RainbowBirth = true }, Solution = 16, Seed = 22005 },
+            },
+            new[] // 23. lightning
+            {
+                new SandboxLevel { Tubes = new[] { "afbb", "faff", "baab", "", "" }, Props = new SandboxProps { Dark = new[] { 0 }, LightningChain = true }, Solution = 8, Seed = 23001 },
+                new SandboxLevel { Tubes = new[] { "daff", "fadd", "dafa", "", "" }, Props = new SandboxProps { Dark = new[] { 2 }, LightningChain = true }, Solution = 9, Seed = 23002 },
+                new SandboxLevel { Tubes = new[] { "fcfb", "cdcf", "bdcf", "dbbd", "", "" }, Props = new SandboxProps { Dark = new[] { 3 }, LightningChain = true }, Solution = 13, Seed = 23003 },
+                new SandboxLevel { Tubes = new[] { "afdb", "feaa", "befd", "dadb", "feeb", "", "" }, Props = new SandboxProps { Dark = new[] { 0 }, Seal = new[] { new[] { 1, 1 } }, LightningChain = true }, Solution = 16, Seed = 23004 },
+                new SandboxLevel { Tubes = new[] { "ceed", "efca", "fcad", "deda", "fafc", "", "" }, Props = new SandboxProps { Dark = new[] { 1 }, Frost = new[] { 2 }, LightningChain = true }, Solution = 16, Seed = 23005 },
+            },
+            new[] // 24. breath
+            {
+                new SandboxLevel { Tubes = new[] { "eaae", "aefe", "faff", "", "" }, Props = new SandboxProps { Breath = new[] { new[] { 3, 3 } } }, Solution = 9, Seed = 24001 },
+                new SandboxLevel { Tubes = new[] { "ceac", "eeac", "acea", "", "" }, Props = new SandboxProps { Breath = new[] { new[] { 3, 2 } } }, Solution = 10, Seed = 24002 },
+                new SandboxLevel { Tubes = new[] { "fbbf", "aadf", "bfda", "ddba", "", "" }, Props = new SandboxProps { Breath = new[] { new[] { 4, 2 } } }, Solution = 11, Seed = 24003 },
+                new SandboxLevel { Tubes = new[] { "aacc", "fcaa", "fffe", "eece", "", "" }, Props = new SandboxProps { Breath = new[] { new[] { 4, 3 }, new[] { 5, 2 } } }, Solution = 8, Seed = 24004 },
+                new SandboxLevel { Tubes = new[] { "eefc", "ccaa", "fffa", "ecea", "", "" }, Props = new SandboxProps { Breath = new[] { new[] { 4, 2 }, new[] { 5, 2 } } }, Solution = 9, Seed = 24005 },
+            },
         };
     }
 }

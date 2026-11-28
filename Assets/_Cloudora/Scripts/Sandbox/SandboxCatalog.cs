@@ -25,7 +25,8 @@ namespace Cloudora.Sandbox
             "steam", "dark", "frost", "tornado", "links", "karma", "sand", "prism",
             "drizzle", "well", "seal", "thin", "mirror", "mill", "storm", "drip",
             // Bölge 17+ (Efe'nin 2026-11-28 listesi)
-            "pipes", "reaction", "bulletin", "echo"
+            "pipes", "reaction", "bulletin", "echo",
+            "thermo", "rainbow", "lightning", "breath"
         };
 
         public const int BaseRegionCount = 16; // HTML'den gelen ilk 16 bölge (SandboxLevelData.Generated.cs)
@@ -131,6 +132,24 @@ namespace Cloudora.Sandbox
                 Start = "Soldaki tüpte yankı rozeti var.", Demo = Demo("bbab/b/aaa/cc/cc", new SandboxProps { Echo = new[] { 0 } }),
                 Steps = new[] { M(0, 1, "Yankı tüpünden yağmur taşıdın. Bu hamle 2 hamle sonra kendiliğinden tekrarlanacak."), M(0, 2, "Güneşi güneşlere taşı."),
                     M(3, 4, "Karları birleştir. Yankı geldi: yağmurlar kendiliğinden aktı. Bitti!") } },
+
+            // Bölge 21-24 (Efe'nin 2026-11-28 listesi)
+            new() { Id = "thermo", Name = "Termometre Bulutu",
+                Rule = "Termometreli tüpte güneş karı 2 geçerse kar yağmur olur; kar güneşi 2 geçerse yağmur kar olur.",
+                Start = "Rozetteki sayı tüpün sıcaklığı.", Demo = Demo("ca/a/a/bbb/a", new SandboxProps { Thermo = new[] { 0 } }),
+                Steps = new[] { M(1, 0, "Güneş koydun: sıcaklık 1 oldu."), M(2, 0, "Sıcaklık 2 oldu: içindeki kar eridi, yağmur oldu!"), M(0, 4, "Güneşleri birleştir."), M(3, 0, "Yağmurlar da tamam. Bitti!") } },
+            new() { Id = "rainbow", Name = "Gökkuşağı Doğumu",
+                Rule = "Güneş ve yağmur tüpü yan yana dolunca, en dolu tüpün üstü gökkuşağı olur. Gökkuşağı her renge uyar.",
+                Start = "Güneşi ve yağmuru yan yana tamamla.", Demo = Demo("aaa/bbb/a/b/cccd", new SandboxProps { RainbowBirth = true }),
+                Steps = new[] { M(2, 0, "Güneşler tamam."), M(3, 1, "Yanındaki yağmurlar da tamam: gökkuşağı doğdu, kar tüpünü tamamladı!") } },
+            new() { Id = "lightning", Name = "Şimşek Zinciri",
+                Rule = "Şimşekle dolan tüp, yanındaki tüplerin kilidini, buzunu ve kara bulutunu siler.",
+                Start = "Güneş tüpünde kilit var.", Demo = Demo("fff/aaa/f/a", new SandboxProps { LightningChain = true, Seal = new[] { new[] { 1, 1 } } }),
+                Steps = new[] { T(3, 1, "Kilitli tüpe konmaz!"), M(2, 0, "Şimşekleri birleştir: şimşek yanındaki kilidi kırdı!"), M(3, 1, "Artık güneşi koyabilirsin. Bitti!") } },
+            new() { Id = "breath", Name = "Nefes Alan Bulut",
+                Rule = "Nefes alan tüpe her hava konabilir. Aynı renk konunca 1 büyür (en çok 6), farklı renk konunca 1 küçülür (en az 2).",
+                Start = "Rozetteki sayı: tüp kaç hava alıyor.", Demo = Demo("aa/aa/bbb/b", new SandboxProps { Breath = new[] { new[] { 0, 3 } } }),
+                Steps = new[] { M(1, 0, "Güneşi güneşe koydun: tüp nefes aldı, 4 oldu ve doldu!"), M(3, 2, "Yağmurlar da tamam. Bitti!") } },
         };
     }
 }

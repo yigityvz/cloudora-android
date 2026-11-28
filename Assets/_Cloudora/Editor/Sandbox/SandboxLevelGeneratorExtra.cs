@@ -22,6 +22,7 @@ namespace Cloudora.Editor.Sandbox
             var r = new Rng(seed);
             int colors = ColorCount[diff];
             if (mech == "reaction") return GenerateReactionBackward(diff, seed, r, limit);
+            if (mech == "thermo" || mech == "rainbow" || mech == "lightning" || mech == "breath") return GenerateBatch2(mech, diff, seed, r, limit);
             for (int attempt = 0; attempt < 400; attempt++)
             {
                 var types = Shuffle(Enumerable.Range(0, 6).Select(x => (WeatherType)x).ToList(), r).Take(colors).ToList();
@@ -119,6 +120,78 @@ namespace Cloudora.Editor.Sandbox
             return null;
         }
 
+        // Bölge 21-24: rastgele tahta + mekanik + çözücü doğrulaması (mekanik kapatılınca çözüm bozulmalı).
+        private static SandboxLevel GenerateBatch2(string mech, int diff, int seed, Rng r, int limit)
+        {
+            int colors = ColorCount[diff], many = diff < 2 ? 1 : 2;
+            // Nefes alan tüpe her renk konabildiği için 5 renkte durum sayısı patlıyor: en çok 4 renk; zorluk 2 nefes alan tüpten gelir.
+            if (mech == "breath") colors = Math.Min(colors, 4);
+            for (int attempt = 0; attempt < 300; attempt++)
+            {
+                var must = mech switch
+                {
+                    "thermo" => new List<WeatherType> { WeatherType.Sun, WeatherType.Rain, WeatherType.Snow },
+                    "rainbow" => new List<WeatherType> { WeatherType.Sun, WeatherType.Rain },
+                    "lightning" => new List<WeatherType> { WeatherType.Lightning },
+                    _ => new List<WeatherType>()
+                };
+                var rest = Shuffle(Enumerable.Range(0, 6).Select(x => (WeatherType)x).Where(x => !must.Contains(x)).ToList(), r);
+                var types = must.Concat(rest).Take(colors).ToList();
+                var pool = Shuffle(types.SelectMany(t => new[] { t, t, t, t }).ToList(), r);
+                var p = new SandboxProps();
+                if (mech == "thermo")
+                {
+                    // Bazı yağmurlar kar olarak başlar: termometrede eritilmeleri gerekir.
+                    var rains = Enumerable.Range(0, pool.Count).Where(i => pool[i] == WeatherType.Rain).ToList();
+                    foreach (int i in Shuffle(rains, r).Take(diff == 0 ? 1 : 2)) pool[i] = WeatherType.Snow;
+                }
+                if (mech == "rainbow")
+                {
+                    // Bir renkten bir hava eksik, yerine tek başına bir "yabancı" hava: gökkuşağı olunca o rengi tamamlar.
+                    var x = types[types.Count - 1];
+                    var stray = Enumerable.Range(0, 6).Select(k => (WeatherType)k).First(k => !types.Contains(k));
+                    var at = Enumerable.Range(0, pool.Count).Where(i => pool[i] == x).ToList();
+                    pool[at[r.Below(at.Count)]] = stray;
+                }
+                var tubes = new List<List<WeatherType>>();
+                for (int t = 0; t < colors; t++) tubes.Add(pool.Skip(t * SandboxRules.Capacity).Take(SandboxRules.Capacity).ToList());
+                tubes.Add(new List<WeatherType>()); tubes.Add(new List<WeatherType>());
+                var full = Shuffle(Enumerable.Range(0, colors).ToList(), r);
+                if (mech == "thermo") p.Thermo = full.Take(many).OrderBy(x => x).ToArray();
+                if (mech == "rainbow") p.RainbowBirth = true;
+                if (mech == "lightning")
+                {
+                    p.LightningChain = true;
+                    var kinds = Shuffle(new List<string> { "seal", "dark", "frost" }, r).Take(many).ToList();
+                    var spots = Shuffle(Enumerable.Range(0, tubes.Count).ToList(), r);
+                    int s0 = 0;
+                    foreach (var kind in kinds)
+                    {
+                        int tube = spots[s0++];
+                        if (kind == "seal") { var opts = types.Where(c => !tubes[tube].Contains(c)).ToList(); if (opts.Count == 0) continue; p.Seal = new[] { new[] { tube, (int)opts[r.Below(opts.Count)] } }; }
+                        if (kind == "dark") p.Dark = new[] { tube };
+                        if (kind == "frost") p.Frost = new[] { tube };
+                    }
+                    if (p.Seal == null && p.Dark == null && p.Frost == null) continue;
+                }
+                if (mech == "breath")
+                {
+                    // Boş tüplerden biri nefes alır; küçük başlar.
+                    p.Breath = many == 1 ? new[] { new[] { colors + r.Below(2), 2 + r.Below(2) } } : new[] { new[] { colors, 2 + r.Below(2) }, new[] { colors + 1, 2 + r.Below(2) } };
+                }
+                var level = new SandboxLevel { Tubes = tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())).ToArray(), Props = p };
+                var st = SandboxRules.Create(level);
+                if (Enumerable.Range(0, st.Config.N).Any(i => SandboxRules.Complete(st, i))) continue;
+                if (mech == "thermo" && p.Thermo.Any(i => System.Math.Abs(SandboxRules.Temperature(st, i)) >= 2)) continue; // başlangıçta dönüşüm beklemesin
+                var sol = SandboxRules.Solve(st, limit);
+                if (sol == null || sol.Count < colors * 2) continue;
+                if (!MechanicMatters(level, mech, sol)) continue;
+                level.Solution = sol.Count; level.Seed = seed;
+                return level;
+            }
+            return null;
+        }
+
         // Birleşik Kaplar başlangıçta dengede olmalı (ilk hamleden önce akış olmasın).
         private static bool Stable(SandboxState s)
         {
@@ -132,7 +205,8 @@ namespace Cloudora.Editor.Sandbox
             {
                 Dark = p.Dark, Frost = p.Frost, Tornado = p.Tornado, Drizzle = p.Drizzle, Well = p.Well, Thin = p.Thin, Mirror = p.Mirror, Mill = p.Mill,
                 Links = p.Links, Seal = p.Seal, Storm = p.Storm, Drip = p.Drip, Every = p.Every,
-                Pipes = p.Pipes, Reaction = p.Reaction, Queue = p.Queue, QueueEvery = p.QueueEvery, Echo = p.Echo, EchoDelay = p.EchoDelay
+                Pipes = p.Pipes, Reaction = p.Reaction, Queue = p.Queue, QueueEvery = p.QueueEvery, Echo = p.Echo, EchoDelay = p.EchoDelay,
+                Thermo = p.Thermo, RainbowBirth = p.RainbowBirth, LightningChain = p.LightningChain, Breath = p.Breath
             };
             switch (mech)
             {
@@ -140,6 +214,10 @@ namespace Cloudora.Editor.Sandbox
                 case "reaction": q.Reaction = false; break;
                 case "bulletin": q.Queue = null; break;
                 case "echo": q.Echo = null; break;
+                case "thermo": q.Thermo = null; break;
+                case "rainbow": q.RainbowBirth = false; break;
+                case "lightning": q.LightningChain = false; break;
+                case "breath": q.Breath = null; break;
                 default: throw new ArgumentException("Bilinmeyen mekanik: " + mech);
             }
             return q;
@@ -159,6 +237,10 @@ namespace Cloudora.Editor.Sandbox
                     "reaction" => res.Reacted,
                     "bulletin" => res.Placed >= 0,
                     "echo" => res.Echoed.Count > 0,
+                    "thermo" => res.Thermo.Count > 0,
+                    "rainbow" => res.Rainbow >= 0,
+                    "lightning" => res.Struck.Count > 0,
+                    "breath" => res.Breathed >= 0,
                     _ => false
                 };
             }

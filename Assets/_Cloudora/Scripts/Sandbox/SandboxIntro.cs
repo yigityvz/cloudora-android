@@ -151,6 +151,10 @@ namespace Cloudora.Sandbox
                             foreach (var (from, to, type) in r.Flows) _board.Flow(from, to, type);
                             foreach (var (from, to, _) in r.Echoed) { _board.Pulse(from, new Color(.72f, .6f, 1f)); _board.Pulse(to, new Color(.72f, .6f, 1f)); }
                             if (r.Reacted) _board.Pulse(step.To, new Color(.8f, .95f, 1f));
+                            foreach (int i in r.Thermo) _board.Pulse(i, new Color(.8f, .95f, 1f));
+                            foreach (int i in r.Struck) _board.Pulse(i, new Color(1f, .85f, .4f));
+                            if (r.Rainbow >= 0) _board.Pulse(r.Rainbow, new Color(.95f, .55f, .78f));
+                            if (r.Breathed >= 0) _board.Pulse(r.Breathed, new Color(.62f, .93f, 1f));
                             if (place) _board.Pulse(step.To, new Color(1f, .84f, .36f));
                             // Kum dibe kayarak iner, buhar yukarı süzülür.
                             var final = s.Tubes[step.To];
