@@ -26,13 +26,16 @@ namespace Cloudora.Sandbox
             "drizzle", "well", "seal", "thin", "mirror", "mill", "storm", "drip",
             // Bölge 17+ (Efe'nin 2026-11-28 listesi)
             "pipes", "reaction", "bulletin", "echo",
-            "thermo", "rainbow", "lightning", "breath"
+            "thermo", "rainbow", "lightning", "breath",
+            "jet", "tilt", "solstice", "seasons"
         };
 
         public const int BaseRegionCount = 16; // HTML'den gelen ilk 16 bölge (SandboxLevelData.Generated.cs)
 
         public static int RegionCount => RegionIds.Length;
         public static SandboxRegion Region(int index) => Regions[index];
+        public static int GeneratedExtraRegions => GeneratedLevelsExtra.Length;
+
         public static SandboxLevel Level(int region, int level) =>
             region < BaseRegionCount ? GeneratedLevels[region][level] : GeneratedLevelsExtra[region - BaseRegionCount][level];
 
@@ -150,6 +153,24 @@ namespace Cloudora.Sandbox
                 Rule = "Nefes alan tüpe her hava konabilir. Aynı renk konunca 1 büyür (en çok 6), farklı renk konunca 1 küçülür (en az 2).",
                 Start = "Rozetteki sayı: tüp kaç hava alıyor.", Demo = Demo("aa/aa/bbb/b", new SandboxProps { Breath = new[] { new[] { 0, 3 } } }),
                 Steps = new[] { M(1, 0, "Güneşi güneşe koydun: tüp nefes aldı, 4 oldu ve doldu!"), M(3, 2, "Yağmurlar da tamam. Bitti!") } },
+
+            // Bölge 25-28 (Efe'nin 2026-11-28 listesi)
+            new() { Id = "jet", Name = "Jet Akımı",
+                Rule = "Her 4 hamlede akım eser: havalar bir sağdaki tüpe kayar, en sağdaki başa döner. Rozetler yerinde kalır.",
+                Start = "Bu küçük tahtada akım 2 hamlede bir eser.", Demo = Demo("aaa//bbb/a/b", new SandboxProps { JetEvery = 2 }),
+                Steps = new[] { M(3, 0, "Güneşi güneşlere koy. Akıma 1 hamle kaldı."), M(4, 2, "Yağmurlar tamam. Akım esti: bütün havalar bir tüp sağa kaydı! Bitti!") } },
+            new() { Id = "tilt", Name = "Eğ",
+                Rule = "Eğ düğmesine bas ya da telefonu ters çevir: dolmamış tüplerde alttaki havalar üste gelir. 2 hakkın var.",
+                Start = "Eğ düğmesine basabilir ya da telefonu ters çevirebilirsin.", Demo = Demo("abbb/baaa/", new SandboxProps { Tilts = 2 }),
+                Steps = new[] { M(SandboxRules.TiltMove, SandboxRules.TiltMove, "Eğdin: tüpler ters döndü, alttakiler üste çıktı!"), M(0, 2, "Güneşi boş tüpe koy."), M(1, 0, "Yağmurlar tamam."), M(2, 1, "Güneşler de tamam. Bitti!") } },
+            new() { Id = "solstice", Name = "Gün Dönümü",
+                Rule = "Her 5 hamlede gündüz ile gece değişir. Gündüz ay, gece güneş tüpten alınamaz.",
+                Start = "Bu küçük tahtada her hamlede gün döner.", Demo = Demo("aae/eee/aa/", new SandboxProps { DayEvery = 1 }),
+                Steps = new[] { T(0, 1, "Gündüz ay alınamaz!"), M(2, 3, "Gündüz güneş alınır. Şimdi gece oldu."), M(0, 1, "Gece ay alınır: aylar tamam! Yine gündüz."), M(0, 3, "Güneşler de tamam. Bitti!") } },
+            new() { Id = "seasons", Name = "Mevsim Takvimi",
+                Rule = "Renkler mevsim sırasıyla biter: sırası gelmemiş renk tüpün son havasını alamaz. Sıra ekranda görünür.",
+                Start = "Sıra: önce yağmur, sonra güneş.", Demo = Demo("aaa/bbb/a/b", new SandboxProps { Seasons = "ba" }),
+                Steps = new[] { T(2, 0, "Sıra yağmurda: güneş tüpü son havayı almaz!"), M(3, 1, "Yağmur tamam! Sıra güneşe geçti."), M(2, 0, "Güneşler de tamam. Bitti!") } },
         };
     }
 }

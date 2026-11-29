@@ -71,6 +71,38 @@ namespace Cloudora.Sandbox
                 new SandboxLevel { Tubes = new[] { "aacc", "fcaa", "fffe", "eece", "", "" }, Props = new SandboxProps { Breath = new[] { new[] { 4, 3 }, new[] { 5, 2 } } }, Solution = 8, Seed = 24004 },
                 new SandboxLevel { Tubes = new[] { "eefc", "ccaa", "fffa", "ecea", "", "" }, Props = new SandboxProps { Breath = new[] { new[] { 4, 2 }, new[] { 5, 2 } } }, Solution = 9, Seed = 24005 },
             },
+            new[] // 25. jet
+            {
+                new SandboxLevel { Tubes = new[] { "fadf", "affa", "addd", "", "" }, Props = new SandboxProps { Well = new[] { 4 }, JetEvery = 4 }, Solution = 7, Seed = 25001 },
+                new SandboxLevel { Tubes = new[] { "fbef", "bfee", "bebf", "", "" }, Props = new SandboxProps { Well = new[] { 0 }, JetEvery = 4 }, Solution = 10, Seed = 25002 },
+                new SandboxLevel { Tubes = new[] { "feaa", "fadd", "faee", "dedf", "", "" }, Props = new SandboxProps { Dark = new[] { 3 }, Well = new[] { 0 }, JetEvery = 4 }, Solution = 12, Seed = 25003 },
+                new SandboxLevel { Tubes = new[] { "eeec", "fadd", "aaed", "afcf", "fdcc", "", "" }, Props = new SandboxProps { Dark = new[] { 2 }, Well = new[] { 6 }, JetEvery = 4 }, Solution = 12, Seed = 25005 },
+                new SandboxLevel { Tubes = new[] { "dcea", "fcad", "cfea", "efda", "cdef", "", "" }, Props = new SandboxProps { Dark = new[] { 2 }, Well = new[] { 6 }, JetEvery = 4 }, Solution = 17, Seed = 25004 },
+            },
+            new[] // 26. tilt
+            {
+                new SandboxLevel { Tubes = new[] { "acca", "fcfc", "aaff", "", "" }, Props = new SandboxProps { Tilts = 2 }, Solution = 8, Seed = 26002 },
+                new SandboxLevel { Tubes = new[] { "beeb", "baba", "aeea", "", "" }, Props = new SandboxProps { Tilts = 2 }, Solution = 9, Seed = 26001 },
+                new SandboxLevel { Tubes = new[] { "cfcc", "cfaf", "eafa", "aeee", "", "" }, Props = new SandboxProps { Tilts = 2 }, Solution = 11, Seed = 26003 },
+                new SandboxLevel { Tubes = new[] { "deee", "faac", "ccfd", "caff", "ddea", "", "" }, Props = new SandboxProps { Tilts = 2 }, Solution = 11, Seed = 26004 },
+                new SandboxLevel { Tubes = new[] { "cdcb", "aadd", "edee", "aabe", "cbbc", "", "" }, Props = new SandboxProps { Tilts = 2 }, Solution = 12, Seed = 26005 },
+            },
+            new[] // 27. solstice
+            {
+                new SandboxLevel { Tubes = new[] { "ceca", "caae", "ceea", "", "" }, Props = new SandboxProps { DayEvery = 5 }, Solution = 12, Seed = 27002 },
+                new SandboxLevel { Tubes = new[] { "aaeb", "ebea", "babe", "", "" }, Props = new SandboxProps { DayEvery = 5 }, Solution = 13, Seed = 27001 },
+                new SandboxLevel { Tubes = new[] { "bbba", "febe", "aaef", "eaff", "", "" }, Props = new SandboxProps { DayEvery = 5 }, Solution = 11, Seed = 27003 },
+                new SandboxLevel { Tubes = new[] { "eebc", "bcce", "cddd", "daaa", "abeb", "", "" }, Props = new SandboxProps { DayEvery = 5 }, Solution = 11, Seed = 27004 },
+                new SandboxLevel { Tubes = new[] { "febb", "fcaa", "ecbb", "caef", "cfea", "", "" }, Props = new SandboxProps { DayEvery = 5 }, Solution = 14, Seed = 27005 },
+            },
+            new[] // 28. seasons
+            {
+                new SandboxLevel { Tubes = new[] { "ffdb", "bddb", "dfbf", "", "" }, Props = new SandboxProps { Seasons = "dfb" }, Solution = 9, Seed = 28001 },
+                new SandboxLevel { Tubes = new[] { "ccdf", "ddfc", "dfcf", "", "" }, Props = new SandboxProps { Seasons = "fdc" }, Solution = 9, Seed = 28002 },
+                new SandboxLevel { Tubes = new[] { "bcce", "cdbb", "edcb", "dede", "", "" }, Props = new SandboxProps { Seasons = "cebd" }, Solution = 12, Seed = 28003 },
+                new SandboxLevel { Tubes = new[] { "cdbd", "abea", "bbed", "edea", "cacc", "", "" }, Props = new SandboxProps { Seasons = "badec" }, Solution = 15, Seed = 28004 },
+                new SandboxLevel { Tubes = new[] { "acfb", "fcaa", "bbda", "dfdc", "cbfd", "", "" }, Props = new SandboxProps { Seasons = "adfcb" }, Solution = 16, Seed = 28005 },
+            },
         };
     }
 }

@@ -124,6 +124,16 @@ namespace Cloudora.Sandbox
                         views[step.From].SetSelected(false);
                     }
                     else yield return new WaitForSecondsRealtime(SelectSeconds);
+                    if (step.From == SandboxRules.TiltMove)
+                    {
+                        // Eğ: bütün dolmamış tüpler ters döner.
+                        SandboxRules.Apply(s, step.From, step.To);
+                        _board.Sync();
+                        for (int i = 0; i < s.Config.N; i++) _board.Pulse(i, new Color(1f, .78f, .38f));
+                        _caption.text = $"{k + 1}/{_region.Steps.Length}  {step.Text}";
+                        yield return new WaitForSecondsRealtime(StepSeconds);
+                        continue;
+                    }
                     _board.Tap(step.To);
                     if (step.Try) views[step.To].PlayInvalidFeedback();
                     else
@@ -155,6 +165,8 @@ namespace Cloudora.Sandbox
                             foreach (int i in r.Struck) _board.Pulse(i, new Color(1f, .85f, .4f));
                             if (r.Rainbow >= 0) _board.Pulse(r.Rainbow, new Color(.95f, .55f, .78f));
                             if (r.Breathed >= 0) _board.Pulse(r.Breathed, new Color(.62f, .93f, 1f));
+                            foreach (int i in r.SeasonDone) _board.Pulse(i, new Color(1f, .85f, .4f));
+                            if (r.Shifted) for (int i = 0; i < s.Config.N; i++) { int to = (i + 1) % s.Config.N; if (s.Tubes[to].Count > 0) _board.Ghost(i, to, s.Tubes[to][s.Tubes[to].Count - 1]); }
                             if (place) _board.Pulse(step.To, new Color(1f, .84f, .36f));
                             // Kum dibe kayarak iner, buhar yukarı süzülür.
                             var final = s.Tubes[step.To];

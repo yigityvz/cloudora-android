@@ -23,6 +23,7 @@ namespace Cloudora.Editor.Sandbox
             int colors = ColorCount[diff];
             if (mech == "reaction") return GenerateReactionBackward(diff, seed, r, limit);
             if (mech == "thermo" || mech == "rainbow" || mech == "lightning" || mech == "breath") return GenerateBatch2(mech, diff, seed, r, limit);
+            if (mech == "jet" || mech == "tilt" || mech == "solstice" || mech == "seasons") return GenerateBatch3(mech, diff, seed, r, limit);
             for (int attempt = 0; attempt < 400; attempt++)
             {
                 var types = Shuffle(Enumerable.Range(0, 6).Select(x => (WeatherType)x).ToList(), r).Take(colors).ToList();
@@ -192,6 +193,43 @@ namespace Cloudora.Editor.Sandbox
             return null;
         }
 
+        // Bölge 25-28.
+        private static SandboxLevel GenerateBatch3(string mech, int diff, int seed, Rng r, int limit)
+        {
+            int colors = ColorCount[diff];
+            for (int attempt = 0; attempt < 300; attempt++)
+            {
+                var must = mech == "solstice" ? new List<WeatherType> { WeatherType.Sun, WeatherType.Moon } : new List<WeatherType>();
+                var rest = Shuffle(Enumerable.Range(0, 6).Select(x => (WeatherType)x).Where(x => !must.Contains(x)).ToList(), r);
+                var types = must.Concat(rest).Take(colors).ToList();
+                var pool = Shuffle(types.SelectMany(t => new[] { t, t, t, t }).ToList(), r);
+                var tubes = new List<List<WeatherType>>();
+                for (int t = 0; t < colors; t++) tubes.Add(pool.Skip(t * SandboxRules.Capacity).Take(SandboxRules.Capacity).ToList());
+                tubes.Add(new List<WeatherType>()); tubes.Add(new List<WeatherType>());
+                var p = new SandboxProps();
+                if (mech == "jet")
+                {
+                    // Yerler sabit, içerik kayar (Efe'nin kararı): kayma bir kuyu (ve zorlarda bir kara bulut) yerine denk gelince önem kazanır.
+                    p.JetEvery = 4;
+                    var slots = Shuffle(Enumerable.Range(0, tubes.Count).ToList(), r);
+                    p.Well = new[] { slots[0] };
+                    if (diff >= 1) p.Dark = new[] { slots[1] };
+                }
+                if (mech == "tilt") p.Tilts = 2;
+                if (mech == "solstice") p.DayEvery = 5;
+                if (mech == "seasons") p.Seasons = new string(Shuffle(types.ToList(), r).Select(SandboxRules.ToCode).ToArray());
+                var level = new SandboxLevel { Tubes = tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())).ToArray(), Props = p };
+                var st = SandboxRules.Create(level);
+                if (Enumerable.Range(0, st.Config.N).Any(i => SandboxRules.FullColour(st, i).HasValue)) continue;
+                var sol = SandboxRules.Solve(st, limit);
+                if (sol == null || sol.Count < colors * 2) continue;
+                if (!MechanicMatters(level, mech, sol)) continue;
+                level.Solution = sol.Count; level.Seed = seed;
+                return level;
+            }
+            return null;
+        }
+
         // Birleşik Kaplar başlangıçta dengede olmalı (ilk hamleden önce akış olmasın).
         private static bool Stable(SandboxState s)
         {
@@ -206,7 +244,8 @@ namespace Cloudora.Editor.Sandbox
                 Dark = p.Dark, Frost = p.Frost, Tornado = p.Tornado, Drizzle = p.Drizzle, Well = p.Well, Thin = p.Thin, Mirror = p.Mirror, Mill = p.Mill,
                 Links = p.Links, Seal = p.Seal, Storm = p.Storm, Drip = p.Drip, Every = p.Every,
                 Pipes = p.Pipes, Reaction = p.Reaction, Queue = p.Queue, QueueEvery = p.QueueEvery, Echo = p.Echo, EchoDelay = p.EchoDelay,
-                Thermo = p.Thermo, RainbowBirth = p.RainbowBirth, LightningChain = p.LightningChain, Breath = p.Breath
+                Thermo = p.Thermo, RainbowBirth = p.RainbowBirth, LightningChain = p.LightningChain, Breath = p.Breath,
+                JetEvery = p.JetEvery, Tilts = p.Tilts, DayEvery = p.DayEvery, Seasons = p.Seasons
             };
             switch (mech)
             {
@@ -218,6 +257,10 @@ namespace Cloudora.Editor.Sandbox
                 case "rainbow": q.RainbowBirth = false; break;
                 case "lightning": q.LightningChain = false; break;
                 case "breath": q.Breath = null; break;
+                case "jet": q.JetEvery = 0; break;
+                case "tilt": q.Tilts = 0; break;
+                case "solstice": q.DayEvery = 0; break;
+                case "seasons": q.Seasons = null; break;
                 default: throw new ArgumentException("Bilinmeyen mekanik: " + mech);
             }
             return q;
@@ -241,17 +284,30 @@ namespace Cloudora.Editor.Sandbox
                     "rainbow" => res.Rainbow >= 0,
                     "lightning" => res.Struck.Count > 0,
                     "breath" => res.Breathed >= 0,
+                    "jet" => res.Shifted,
+                    "tilt" => res.Tilted,
+                    "solstice" => SandboxRules.IsNight(on),
+                    "seasons" => res.SeasonDone.Count > 0,
                     _ => false
                 };
             }
             if (!happened || !SandboxRules.Solved(on)) return false;
-            var off = SandboxRules.Create(new SandboxLevel { Tubes = level.Tubes, Props = WithoutMechanic(level.Props, mech) });
+            var offLevel = new SandboxLevel { Tubes = level.Tubes, Props = WithoutMechanic(level.Props, mech) };
+            var off = SandboxRules.Create(offLevel);
             foreach (var (a, b) in sol)
             {
                 if (!SandboxRules.CanApply(off, a, b)) return true;
                 SandboxRules.Apply(off, a, b);
             }
-            return !SandboxRules.Solved(off);
+            if (!SandboxRules.Solved(off)) return true;
+            // Aynı çözüm mekaniksiz de geçiyorsa, mekanik en azından çözümü değiştirmeli: mekaniksiz en kısa çözüm daha kısa olmalı.
+            var offSol = SandboxRules.Solve(SandboxRules.Create(offLevel), 250000);
+            if (offSol == null) return false;
+            if (offSol.Count < sol.Count) return true;
+            // Ters yön: mekaniksiz bulunan en iyi çözüm mekanikli kurallarda geçmiyorsa, mekanik çözümü değiştiriyor demektir.
+            var back = SandboxRules.Create(level);
+            foreach (var (a, b) in offSol) { if (!SandboxRules.CanApply(back, a, b)) return true; SandboxRules.Apply(back, a, b); }
+            return !SandboxRules.Solved(back);
         }
 
         public static List<SandboxLevel> RegionExtra(string mech, int regionNumber)
@@ -290,10 +346,15 @@ namespace Cloudora.Editor.Sandbox
             var sb = new StringBuilder();
             sb.Append("// <auto-generated>\r\n// Cloudora.Editor.Sandbox.SandboxLevelGenerator.WriteExtra tarafından üretildi. Elle düzenlemeyin.\r\n// </auto-generated>\r\n");
             sb.Append("namespace Cloudora.Sandbox\r\n{\r\n    public static partial class SandboxCatalog\r\n    {\r\n        private static readonly SandboxLevel[][] GeneratedLevelsExtra =\r\n        {\r\n");
+            // Daha önce üretilmiş bölgeler korunur (her parti yalnızca yeni bölgeleri üretir). Hepsini yeniden üretmek için: -sandboxRegenerateAll
+            bool all = Environment.GetCommandLineArgs().Contains("-sandboxRegenerateAll");
+            int keep = all ? 0 : SandboxCatalog.GeneratedExtraRegions;
             for (int region = SandboxCatalog.BaseRegionCount; region < SandboxCatalog.RegionIds.Length; region++)
             {
                 string id = SandboxCatalog.RegionIds[region];
-                var levels = RegionExtra(id, region + 1);
+                var levels = region - SandboxCatalog.BaseRegionCount < keep
+                    ? Enumerable.Range(0, SandboxCatalog.LevelsPerRegion).Select(l => SandboxCatalog.Level(region, l)).ToList()
+                    : RegionExtra(id, region + 1);
                 sb.Append($"            new[] // {region + 1}. {id}\r\n            {{\r\n");
                 foreach (var level in levels)
                     sb.Append("                new SandboxLevel { Tubes = new[] { ")

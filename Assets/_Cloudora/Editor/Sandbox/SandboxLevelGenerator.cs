@@ -219,6 +219,10 @@ namespace Cloudora.Editor.Sandbox
             Ints("Pipes", p.Pipes); Ints("Echo", p.Echo); Ints("Thermo", p.Thermo); Pairs("Breath", p.Breath);
             if (p.RainbowBirth) parts.Add("RainbowBirth = true");
             if (p.LightningChain) parts.Add("LightningChain = true");
+            if (p.JetEvery > 0) parts.Add($"JetEvery = {p.JetEvery}");
+            if (p.Tilts > 0) parts.Add($"Tilts = {p.Tilts}");
+            if (p.DayEvery > 0) parts.Add($"DayEvery = {p.DayEvery}");
+            if (!string.IsNullOrEmpty(p.Seasons)) parts.Add($"Seasons = \"{p.Seasons}\"");
             if (p.Reaction) parts.Add("Reaction = true");
             if (!string.IsNullOrEmpty(p.Queue)) parts.Add($"Queue = \"{p.Queue}\", QueueEvery = {p.QueueEvery}");
             return parts.Count == 0 ? "new SandboxProps()" : "new SandboxProps { " + string.Join(", ", parts) + " }";

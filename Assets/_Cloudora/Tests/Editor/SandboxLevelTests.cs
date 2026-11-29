@@ -12,7 +12,7 @@ namespace Cloudora.Tests.Editor
         public void RegionsWithFiveLevelsEach()
         {
             Assert.That(SandboxCatalog.BaseRegionCount, Is.EqualTo(16));
-            Assert.That(SandboxCatalog.RegionCount, Is.EqualTo(24), "16 HTML bölgesi + bölge 17-24");
+            Assert.That(SandboxCatalog.RegionCount, Is.EqualTo(28), "16 HTML bölgesi + bölge 17-28");
             for (int r = 0; r < SandboxCatalog.RegionCount; r++)
             {
                 Assert.That(SandboxCatalog.Region(r).Id, Is.EqualTo(SandboxCatalog.RegionIds[r]));
@@ -35,7 +35,8 @@ namespace Cloudora.Tests.Editor
                 Assert.That(sol, Is.Not.Null, name + ": çözülebilir olmalı");
                 Assert.That(sol.Count, Is.EqualTo(level.Solution), name + ": kayıtlı en kısa çözüm");
                 var special = SandboxLevelGenerator.SpecialTubes(level.Props);
-                if (special.Count > 0) Assert.That(sol.Any(m => special.Contains(m.from) || special.Contains(m.to)), Is.True, name + ": mekanik çözümde devrede olmalı");
+                // HTML üreticisinin kuralı (ilk 16 bölge); bölge 17+ için NewMechanicsMatterInEveryLevel kontrol eder.
+                if (r < SandboxCatalog.BaseRegionCount && special.Count > 0) Assert.That(sol.Any(m => special.Contains(m.from) || special.Contains(m.to)), Is.True, name + ": mekanik çözümde devrede olmalı");
                 var sim = s.Clone(); bool dripped = false;
                 foreach (var (a, b) in sol) { var res = SandboxRules.Apply(sim, a, b); Assert.That(res, Is.Not.Null); dripped |= res.Dripped.Count > 0; }
                 Assert.That(SandboxRules.Solved(sim), Is.True, name);

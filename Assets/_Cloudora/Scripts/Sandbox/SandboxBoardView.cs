@@ -154,16 +154,17 @@ namespace Cloudora.Sandbox
             LateUpdate();
         }
 
-        // Hava Durumu Bülteni: sıradaki 3 hava ve sayaç.
+        // Bilgi paneli: bülten (sıradaki 3 hava), mevsim sırası, jet akımı sayacı, gündüz/gece saati.
         private void SyncQueue()
         {
             var c = _state.Config;
-            if (!c.HasQueue) { if (_queueRoot) _queueRoot.gameObject.SetActive(false); return; }
+            bool show = c.HasQueue || c.HasSeasons || c.JetEvery > 0 || c.DayEvery > 0;
+            if (!show) { if (_queueRoot) _queueRoot.gameObject.SetActive(false); return; }
             if (!_queueRoot)
             {
                 _queueRoot = DesignUI.Rect(_overlay, "Sandbox bulletin", 0, 0, 190, 34);
                 var back = DesignUI.Panel(_queueRoot, "Back", 0, 0, 190, 34, "#173f5cf2", "#0f2c44f2", 12, "#cfe9f566", 1); back.raycastTarget = false;
-                _queueLabel = DesignUI.Label(_queueRoot, "", 8, 0, 74, 34, 10, DesignUI.White, TextAnchor.MiddleLeft); _queueLabel.raycastTarget = false;
+                _queueLabel = DesignUI.Label(_queueRoot, "", 8, 0, 78, 34, 10, DesignUI.White, TextAnchor.MiddleLeft); _queueLabel.raycastTarget = false;
                 for (int k = 0; k < 3; k++)
                 {
                     var chip = DesignUI.Panel(_queueRoot, "Next " + (k + 1), 86 + k * 34, 4, 26, 26, "#ffffff", "#dddddd", 8, "#ffffff88", 1); chip.raycastTarget = false;
@@ -173,17 +174,34 @@ namespace Cloudora.Sandbox
             }
             _queueRoot.gameObject.SetActive(true);
             _queueRoot.SetAsLastSibling();
-            int left = c.QueueEvery - _state.Moves % c.QueueEvery;
-            _queueLabel.text = _state.QueueIndex >= c.Queue.Length ? "BÜLTEN BOŞ" : _state.Pending ? "BÜLTEN: SEÇ" : $"BÜLTEN {left}";
+            var chips = new List<WeatherType>();
+            if (c.HasQueue)
+            {
+                int left = c.QueueEvery - _state.Moves % c.QueueEvery;
+                _queueLabel.text = _state.QueueIndex >= c.Queue.Length ? "BÜLTEN BOŞ" : _state.Pending ? "BÜLTEN: SEÇ" : $"BÜLTEN {left}";
+                for (int k = _state.QueueIndex; k < c.Queue.Length && chips.Count < 3; k++) chips.Add(c.Queue[k]);
+            }
+            else if (c.HasSeasons)
+            {
+                _queueLabel.text = _state.SeasonIndex >= c.Seasons.Length ? "MEVSİM TAMAM" : "MEVSİM";
+                for (int k = _state.SeasonIndex; k < c.Seasons.Length && chips.Count < 3; k++) chips.Add(c.Seasons[k]);
+            }
+            else if (c.JetEvery > 0) _queueLabel.text = $"AKIM {c.JetEvery - _state.Moves % c.JetEvery}";
+            else if (c.DayEvery > 0)
+            {
+                bool night = SandboxRules.IsNight(_state);
+                _queueLabel.text = (night ? "GECE " : "GÜNDÜZ ") + SandboxRules.PhaseLeft(_state);
+                chips.Add(night ? WeatherType.Moon : WeatherType.Sun);
+            }
             for (int k = 0; k < 3; k++)
             {
-                int at = _state.QueueIndex + k; bool has = at < c.Queue.Length;
+                bool has = k < chips.Count;
                 _queueChips[k].gameObject.SetActive(has);
                 if (!has) continue;
-                var col = CloudContainerView.GetColor(c.Queue[at]);
+                var col = CloudContainerView.GetColor(chips[k]);
                 if (k > 0) col = Color.Lerp(col, new Color(.1f, .2f, .3f), .35f);
                 _queueChips[k].Top = col; _queueChips[k].Bottom = Color.Lerp(col, Color.black, .2f); _queueChips[k].SetAllDirty();
-                _queueGlyphs[k].SetElement(c.Queue[at]);
+                _queueGlyphs[k].SetElement(chips[k]);
             }
         }
 

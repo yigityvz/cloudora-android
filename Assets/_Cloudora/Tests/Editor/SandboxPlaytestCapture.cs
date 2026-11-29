@@ -69,8 +69,9 @@ namespace Cloudora.Tests.Editor
                     for (int m = 0; m < sol.Count; m++)
                     {
                         var (a, b) = sol[m];
-                        int before = screen.State.Moves, queue = screen.State.QueueIndex;
-                        if (a >= 0)
+                        int before = screen.State.Moves, queue = screen.State.QueueIndex, tilts = screen.State.TiltsLeft;
+                        if (a == SandboxRules.TiltMove) screen.TryTilt(); // Eğ: oyuncu düğmeye basar
+                        else if (a >= 0)
                         {
                             screen.OnTubeClicked(a);
                             if (m == 0) { yield return new WaitForSecondsRealtime(.2f); Capture(dir, "b00-secim"); }
@@ -78,10 +79,10 @@ namespace Cloudora.Tests.Editor
                         }
                         else screen.OnTubeClicked(b);
                         float end = Time.realtimeSinceStartup + 10f;
-                        while (((a >= 0 ? screen.State.Moves == before : screen.State.QueueIndex == queue) || screen.IsBusy) && Time.realtimeSinceStartup < end) yield return null;
+                        while (((a == SandboxRules.TiltMove ? screen.State.TiltsLeft == tilts : a >= 0 ? screen.State.Moves == before : screen.State.QueueIndex == queue) || screen.IsBusy) && Time.realtimeSinceStartup < end) yield return null;
                         yield return new WaitForSecondsRealtime(.35f);
                         Capture(dir, $"b{m + 1:00}-hamle");
-                        log.AppendLine($"hamle {m + 1}: {(a < 0 ? "yerleştir" : (a + 1).ToString())} -> {b + 1} | {string.Join("/", screen.State.Tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())))}");
+                        log.AppendLine($"hamle {m + 1}: {(a == SandboxRules.TiltMove ? "eğ" : a < 0 ? "yerleştir" : (a + 1).ToString())} -> {b + 1} | {string.Join("/", screen.State.Tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())))}");
                     }
                     yield return new WaitForSecondsRealtime(2.2f);
                     Capture(dir, "c00-sonuc");

@@ -60,12 +60,14 @@ Faz 1–5 tamam, Faz 6 doğrulama: EditMode 225 / 224 / 0 / 1; Play Mode elle oy
 |---|---|---|
 | 1 | 17 Birleşik Kaplar, 18 Erime Tepkimesi, 19 Hava Durumu Bülteni, 20 Yankı | tamam (2026-11-28 10:58 +03); EditMode 237 / 236 / 0 / 1 |
 | 2 | 21 Termometre Bulutu, 22 Gökkuşağı Doğumu, 23 Şimşek Zinciri, 24 Nefes Alan Bulut | tamam (2026-11-28 18:04 +03); EditMode 249 / 247 / 0 / 2 |
-| 3 | 25 Jet Akımı, 26 Eğ, 27 Gün Dönümü, 28 Mevsim Takvimi | Efe'nin onayı bekleniyor |
-| 4 | 29 Köylü Siparişleri, 30 Canlı Hava, 31 Ortak Gök | bekliyor |
+| 3 | 25 Jet Akımı, 26 Eğ, 27 Gün Dönümü, 28 Mevsim Takvimi | tamam (2026-11-29 17:12 +03); EditMode 256 / 254 / 0 / 2 |
+| 4 | 29 Köylü Siparişleri, 30 Canlı Hava, 31 Ortak Gök | Efe'nin onayı bekleniyor |
 
 Parti 1 kararları (Efe): bülten yalnızca uyumlu tüplere, yerleştirme sayaca girmez; yankı yeni yankı doğurmaz; erime için kar güneşin, yağmur ayın üstüne konabilir.
 
 Parti 2 kararları (Efe): gökkuşağı dökerken de joker; şimşek komşudaki kırağıyı tamamen kaldırır; nefes alan tüpe her renk konabilir (aynı +1 en çok 6, farklı -1 en az 2). Nefes Alan Bulut'ta kapasite önce değişir; bu bölgede en çok 4 renk.
+
+Parti 3 kararları (Efe): Jet Akımı'nda yerler/rozetler sabit, içerik kayar; Mevsim Takvimi'nde sırası gelmemiş renk tüpü dolduramaz (son hava konmaz). Üretici yalnızca yeni bölgeleri üretir (`-sandboxRegenerateAll` ile hepsi).
 
 Oynanış denetimi (2026-11-28 12:56 +03, bölge 1-20, Efe'nin kararları): tamamlanmış tüp kilitli (oyuncu, bağ, sağanak, yankı, boru); buhar/kum bölüm başında görsel olarak yerine gider; prizma hep tüp tepesinde başlar. Rozetlerde yazı yerine simge + sayı. Denetim aracı: `Tests/Editor/SandboxPlaytestCapture.cs` (Explicit). EditMode 240 / 238 / 0 / 2.
 

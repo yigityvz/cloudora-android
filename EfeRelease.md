@@ -4,6 +4,21 @@ Efe'nin ayrı çalışma kopyasında (dal `efe-ses`, taban `main@072606c`) yapı
 
 ---
 
+## 2026-11-29 17:12 +03 — Test Alanı Parti 3: bölge 25-28 (dal efe-sandbox; commit yerel, push yok)
+- **Kullanıcı:** "unity çalıştır, testleri yap, problem varsa düzelt, yoksa part 3'e geç".
+- **Ön kontrol:** tam EditMode 249 / 247 / 0 / 2; oynanış kaydı 24/24 çözüldü, logda exception yok. Düzeltilecek sorun çıkmadı.
+- **Mekanikler:** 25 Jet Akımı, 26 Eğ, 27 Gün Dönümü, 28 Mevsim Takvimi.
+- **Efe'nin kararları (soruldu):** Jet Akımı'nda yerler ve rozetler sabit, yalnızca içerik bir sağa kayar (her şey birlikte dönseydi bulmaca hiç değişmezdi). Mevsim Takvimi'nde önce "bekleyen dolu tüp hemen tamamlansın" seçildi; bu tanımla mekanik hiçbir çözümü değiştiremediği için bölüm üretilemedi, tekrar soruldu: sırası gelmemiş renk bir tüpü dolduramaz, son hava konmaz (tüp 3'te bekler).
+- **Verdiğim kararlar:** Eğ ayrı hamle türü (from = -2), döküm sayacına girmez, Geri Al'a girer; tamamlanmış tüpler dönmez. Telefonu ters çevirmek: ivmeölçer y > 0,7 en az 0,3 sn (yeni Input System `Accelerometer`); ikinci eğme için önce düz tutulmalı (y < 0,3). Gün Dönümü: evre = (hamle / 5) mod 2; gece arka plan koyulaşır. Jet Akımı bölümlerinde sabit bir kuyu yeri, zorlarda ek bir kara bulut yeri var.
+- **Kural modeli:** yeni alanlar `JetEvery`, `Tilts`, `DayEvery`, `Seasons`; yeni durum `TiltsLeft`, `SeasonIndex`, `SeasonDone`; durum anahtarında akım ve gün zamanlaması (`Moves % N`), kalan hak, mevsim sırası. Tamamlanma mevsim bölgesinde yalnızca kilitlenen tüp için geçerli.
+- **Üretici:** artık yalnızca yeni bölgeleri üretir, eskileri olduğu gibi korur (hepsi için `-sandboxRegenerateAll`). "Mekanik devrede mi" kontrolü genişledi (senin "çözüm değişiyor ya da bozuluyor" tanımın): aynı çözüm mekaniksiz de geçiyorsa, mekaniksiz en kısa çözüm daha kısa olmalı ya da mekaniksiz en iyi çözüm mekanikli kurallarda geçmemeli.
+- **Bölümler (en kısa çözüm, hamle):** Jet 7, 10, 12, 12, 17 · Eğ 8, 9, 11, 11, 12 · Gün Dönümü 12, 13, 11, 11, 14 (kolaylar ortadan uzun; sıralama zorluk seviyesine göre) · Mevsim 9, 9, 12, 15, 16.
+- **Görsel:** bilgi paneli tüplerin altında: AKIM n; GÜNDÜZ/GECE n + güneş/ay; MEVSİM + sıradaki renkler. Eğ düğmesi kalan hakla ("Eğ (2)"). Jet kaymasında her tüpten yanındakine renkli damla. Mevsimi gelen tüp parlar.
+- **Hatalar ve düzeltmeler:** oynanış test aracı Eğ hamlesini tüpe dokunma gibi gönderip `IndexOutOfRangeException` verdi; araç düğmeye basacak şekilde düzeltildi, `OnTubeClicked`'e tüp sınırı koruması eklendi. Genel bölüm testindeki "özel tüpe çözümde dokunulmalı" kontrolü yalnızca ilk 16 bölgeye uygulanır (HTML üreticisinin kuralı); 17+ bölgeleri "mekanik kapatılınca çözüm değişmeli" testi doğrular.
+- **Testler:** `SandboxRulesBatch3Tests` 7 test (her anlatım adımı, jet'te yer sabitliği, eğme hakkı ve tamamlanmış tüp, gece güneş engeli, mevsim sırası ve kısmi döküm, anahtar ve kopya).
+- **Doğrulama:** tam EditMode 256 / 254 / 0 / 2 (atlanan: elle ölçüm, elle çalıştırılan oynanış kaydı). Oynanış kaydı 28/28 çözüldü; 25-28 anlatım ve oyun görselleri incelendi (`Logs/SandboxPlaytest/b3-intro.png`, `b3-play.png`).
+- **Denenmeyen:** elle oynama, APK, cihaz (telefonu ters çevirme gerçek cihazda denenmedi).
+
 ## 2026-11-28 18:04 +03 — Test Alanı Parti 2: bölge 21-24 (dal efe-sandbox; commit yerel, push yok)
 - **Mekanikler:** 21 Termometre Bulutu, 22 Gökkuşağı Doğumu, 23 Şimşek Zinciri, 24 Nefes Alan Bulut.
 - **Efe'nin kararları (soruldu):** gökkuşağı dökerken de joker (her rengin üstüne konur, her renk onun üstüne konur); şimşek komşu tüpteki kırağıyı tamamen kaldırır (mühür ve kara bulut gibi); nefes alan tüpe her renk konabilir (aynı renk ya da boş: +1, en çok 6; farklı renk: -1, en az 2; yükseklik altına inecekse hamle reddedilir).

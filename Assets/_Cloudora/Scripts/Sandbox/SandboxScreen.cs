@@ -26,6 +26,11 @@ namespace Cloudora.Sandbox
         private SandboxIntro _intro;
         private Text _title, _subtitle, _rule, _resultTitle, _resultDetail;
         private Button _undoButton;
+        private GameObject _tiltRoot;
+        private Text _tiltLabel;
+        private Image _backdrop;
+        private float _upsideDownSince = -1;
+        private bool _tiltArmed = true;
         private RectTransform _resultButtons;
         private readonly Stack<SandboxState> _undo = new();
         private SandboxState _state;
@@ -55,7 +60,7 @@ namespace Cloudora.Sandbox
         private void Build(RectTransform host)
         {
             var back = new GameObject("Backdrop", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
-            back.transform.SetParent(host, false); back.color = DesignUI.C("#0d2a42");
+            back.transform.SetParent(host, false); back.color = DesignUI.C("#0d2a42"); _backdrop = back;
             var br = back.rectTransform; br.anchorMin = Vector2.zero; br.anchorMax = Vector2.one; br.offsetMin = br.offsetMax = Vector2.zero;
 
             var boardGo = new GameObject("Sandbox board", typeof(RectTransform), typeof(GridLayoutGroup));
@@ -89,6 +94,12 @@ namespace Cloudora.Sandbox
             _undoButton = DesignUI.Button(bar, "Geri Al", 0, 0, 82, 44, Undo);
             DesignUI.Button(bar, "Yeniden Dene", 89, 0, 118, 44, Retry);
             DesignUI.Button(bar, "Nasıl Oynanır?", 214, 0, 136, 44, () => _intro.Show(SandboxCatalog.Region(_region), null));
+            // Eğ: ekrandaki düğme (erişilebilirlik için zorunlu) ya da telefonu ters çevirmek.
+            var tilt = DesignUI.Rect(_play, "Tilt", 0, 0, 130, 50);
+            tilt.anchorMin = tilt.anchorMax = new Vector2(1, 0); tilt.pivot = new Vector2(1, 0); tilt.anchoredPosition = new Vector2(-20, 80);
+            var tiltButton = DesignUI.Button(tilt, "Eğ", 0, 0, 130, 44, TryTilt, "gold");
+            _tiltLabel = tiltButton.GetComponentInChildren<Text>();
+            _tiltRoot = tilt.gameObject; _tiltRoot.SetActive(false);
         }
 
         private void BuildResult()
@@ -196,7 +207,48 @@ namespace Cloudora.Sandbox
             _busy = false; RefreshButtons();
         }
 
-        private void RefreshButtons() => _undoButton.interactable = _undo.Count > 0 && !_busy;
+        private void RefreshButtons()
+        {
+            _undoButton.interactable = _undo.Count > 0 && !_busy;
+            bool tilts = _state != null && _state.Config.Tilts > 0;
+            _tiltRoot.SetActive(tilts);
+            if (tilts) _tiltLabel.text = $"Eğ ({_state.TiltsLeft})";
+            // Gün Dönümü: gece arka plan koyulaşır.
+            _backdrop.color = _state != null && _state.Config.DayEvery > 0 ? (SandboxRules.IsNight(_state) ? DesignUI.C("#050f1d") : DesignUI.C("#1d4a6b")) : DesignUI.C("#0d2a42");
+        }
+
+        public void TryTilt()
+        {
+            if (_busy || _over || _state == null || IsIntroOpen || !SandboxRules.CanTilt(_state)) return;
+            StartCoroutine(PerformTilt());
+        }
+
+        private IEnumerator PerformTilt()
+        {
+            _busy = true; RefreshButtons();
+            var before = _state.Clone();
+            var r = SandboxRules.Tilt(_state);
+            _undo.Push(before);
+            _board.Sync();
+            _feedback?.Move();
+            for (int i = 0; i < _state.Config.N; i++) _board.Pulse(i, Amber);
+            PlayEffects(r, 0);
+            yield return Finish();
+        }
+
+        // Telefonu ters çevirmek: ivmeölçer y > 0,7 en az 0,3 saniye; yeniden eğmek için önce düz tutulmalı.
+        private void Update()
+        {
+            if (_state == null || _state.Config.Tilts <= 0) return;
+            var acc = UnityEngine.InputSystem.Accelerometer.current;
+            if (acc == null) return;
+            if (!acc.enabled) UnityEngine.InputSystem.InputSystem.EnableDevice(acc);
+            float y = acc.acceleration.ReadValue().y;
+            if (y < .3f) { _tiltArmed = true; _upsideDownSince = -1; return; }
+            if (y <= .7f || !_tiltArmed) return;
+            if (_upsideDownSince < 0) _upsideDownSince = Time.unscaledTime;
+            else if (Time.unscaledTime - _upsideDownSince >= .3f) { _tiltArmed = false; _upsideDownSince = -1; TryTilt(); }
+        }
 
         private void RefreshRule() => _rule.text = _state != null && _state.Pending
             ? "Bültenden hava düştü: parlayan tüplerden birine dokunup yerini seç."
@@ -204,7 +256,7 @@ namespace Cloudora.Sandbox
 
         public void OnTubeClicked(int i)
         {
-            if (_busy || _over || _state == null || IsIntroOpen) return;
+            if (_busy || _over || _state == null || IsIntroOpen || i < 0 || i >= _board.Views.Count) return;
             var views = _board.Views;
             if (_state.Pending)
             {
@@ -318,10 +370,18 @@ namespace Cloudora.Sandbox
             foreach (int i in r.Struck) _board.Pulse(i, Gold);
             if (r.Rainbow >= 0) _board.Pulse(r.Rainbow, new Color(.95f, .55f, .78f));
             if (r.Breathed >= 0) _board.Pulse(r.Breathed, r.BreathDelta > 0 ? Cyan : Amber);
+            foreach (int i in r.SeasonDone) _board.Pulse(i, Gold);
+            if (r.Shifted)
+                for (int i = 0; i < _state.Config.N; i++)
+                {
+                    int to = (i + 1) % _state.Config.N; var t = _state.Tubes[to];
+                    if (t.Count > 0) _board.Ghost(i, to, t[t.Count - 1]);
+                }
         }
 
         public static bool HasLegalMove(SandboxState s)
         {
+            if (SandboxRules.CanTilt(s)) return true;
             for (int b = 0; b < s.Config.N; b++)
             {
                 if (SandboxRules.CanPlace(s, b)) return true;
