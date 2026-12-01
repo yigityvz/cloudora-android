@@ -38,13 +38,22 @@ namespace Cloudora.Tests.Editor
             var log = new System.Text.StringBuilder();
             try
             {
+                // Canlı Hava dört havada da oynanır; Ortak Gök 2 oyuncuyla.
+                var runs = new System.Collections.Generic.List<(int region, LiveWeather weather, string dir)>();
                 for (int region = 0; region < SandboxCatalog.RegionCount; region++)
                 {
-                    var meta = SandboxCatalog.Region(region);
-                    string dir = $"Logs/SandboxPlaytest/{region + 1:00}-{meta.Id}"; Directory.CreateDirectory(dir);
+                    string id = SandboxCatalog.RegionIds[region];
+                    if (id == SandboxCatalog.LiveId) foreach (LiveWeather w in System.Enum.GetValues(typeof(LiveWeather))) runs.Add((region, w, $"{region + 1:00}-{id}-{w}"));
+                    else runs.Add((region, LiveWeather.Sunny, $"{region + 1:00}-{id}"));
+                }
+                foreach (var (region, weather, name) in runs)
+                {
+                    string dir = "Logs/SandboxPlaytest/" + name; Directory.CreateDirectory(dir);
                     foreach (var old in Directory.GetFiles(dir, "*.png")) File.Delete(old);
-                    log.AppendLine($"## {region + 1}. {meta.Name}");
+                    screen.Weather.Current = weather; screen.Players = 2;
                     screen.StartLevel(region, 0, true);
+                    var meta = screen.CurrentRegion;
+                    log.AppendLine($"## {region + 1}. {meta.Name}");
                     var intro = host.GetComponentInChildren<SandboxIntro>(true);
                     yield return new WaitForSecondsRealtime(.4f);
                     Capture(dir, "a00-anlatim-baslangic"); log.AppendLine("anlatım: " + intro.Caption);

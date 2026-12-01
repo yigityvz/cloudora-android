@@ -2,10 +2,28 @@
 
 **24 Kasım 2026: Yiğit'in son kararıyla güncel taban Bahadır'ın dalıdır.** Kaynak `yigityvz/cloudora-android/cloudora-bahadir@5a838a104cdce93e342c353c930288e08099ceab`; ekip için hedef **aynı reponun `main` dalı**. Bu aktarımda oyun/Editor/test/varlık/paket/ayar dosyaları değiştirilmez. Önceki `cloudora-yigit@cc04e5e` ve `cloudora-ios@1ee4334` iOS referansları artık Android main için zorunlu ürün tabanı değildir.
 
-## Efe dalları (2026-11-27)
+## Efe dalları (güncelleme: 2026-12-02 02:45 +03)
 
-- `efe-prod`: bu belgedeki v4.1 + ses efektleri, döngülü müzik, Ayarlar'da SES bölümü.
-- `efe-sandbox`: `efe-prod` + ana menüde **Test Alanı** (16 bölge x 5 bölüm, kendi kural modeli `Scripts/Sandbox`, ilerleme `PlayerPrefs cloudora.sandbox.*`). Ana kampanya, ekonomi ve kayıt şeması bu dalda da aynıdır. Ayrıntı: `Docs/TEST_ALANI_PLANI.md`, `EfeRelease.md`.
+Efe'nin yerel çalışma dalları; ekip `main`'inden (`072606c`, Bahadır v4.1 tabanı) açıldı. **Hiçbiri push edilmedi**; push her seferinde Efe'ye ayrıca sorulur. Commit'lerde global git kimliği yer tutucudur (`Adın Soyadın`), push öncesi Efe'yle netleşmeli.
+
+| Dal | Uç | İçerik |
+|---|---|---|
+| `efe-prod` | `50ada11` | v4.1 + ses: 5 efekt (`Resources/Audio/sfx_*.wav`, `GameFeedbackService.Awake` yükler), döngülü müzik (`music_main.wav`, Vorbis, akışla, ses 0,49), Ayarlar'da SES bölümü: ayrı "Müzik" ve "Ses Efektleri" anahtarları (`PlayerPrefs cloudora.music`; Ses Efektleri eski `soundEnabled`). Kayıt şeması değişmedi. Test: `AudioSettingsTests`. |
+| `efe-sandbox` | bu belgenin bulunduğu dal | `efe-prod` + ana menüde mor **Test Alanı** düğmesi. Ana kampanya, çözücü, ekonomi, can, kayıt şeması 2 ve ilk 100 bölüm bu dalda da aynıdır. |
+
+### Test Alanı (yalnızca `efe-sandbox`)
+
+- **Ne:** 31 bölge × 5 bölüm (Kolay → Çok Zor) deneme alanı. Bölge 1-16 Efe'nin `Cloudora_v4.5.0_Sunum.html` dosyasından (15 mekanik + Karma), bölge 17-31 Efe'nin 2026-11-28 listesinden: Birleşik Kaplar, Erime Tepkimesi, Hava Durumu Bülteni, Yankı, Termometre Bulutu, Gökkuşağı Doğumu, Şimşek Zinciri, Nefes Alan Bulut, Jet Akımı, Eğ, Gün Dönümü, Mevsim Takvimi, Köylü Siparişleri, Canlı Hava, Ortak Gök.
+- **Sınır:** kendi kural modeli ve BFS çözücüsü `Scripts/Sandbox/SandboxRules.cs`; ana `PuzzleRules`/`PuzzleSolver`'a girmez. İlerleme yalnızca `PlayerPrefs cloudora.sandbox.<bölge>.<bölüm>`; coin, can, reklam, analitik yok; Yeniden Dene bedava. Ağ isteği, konum izni, yeni paket yok.
+- **Ortak koda dokunuş (yalnızca yeni şeyi çizmek için):** `WeatherType` + Buhar/Kum/Prizma (ana çözücünün 3 bitlik kodlamasına sığmaz, ana 100 bölümde yok), `CloudContainerView.GetColor`, `WeatherGlyph`, `WeatherMotionLibrary`, `MoveAnimator`, `VesselCompletionFlourish`, `MainMenuController` (isteğe bağlı `onTestArea`), `PuzzleController` (yalnızca Test Alanı'nı açan bağlantı).
+- **Dosyalar:** `Scripts/Sandbox/` — `SandboxRules` (durum, hamle türleri: döküm, bülten yerleştirmesi `from=-1`, Eğ `from=-2`; `Key` bütün ek durumu içerir), `SandboxCatalog` (bölge adı, kural cümlesi, animasyonlu anlatım adımları), `SandboxLevelData.Generated.cs` (bölge 1-16) ve `SandboxLevelDataExtra.Generated.cs` (bölge 17-31 + Canlı Hava varyantları), `SandboxScreen` (liste, seçim kartları, oyun, sonuç), `SandboxBoardView` (rozet simgeleri, bağ/boru/yankı çizgileri, bilgi paneli), `SandboxIntro`, `SandboxIcon`, `SandboxWeather` (`IWeatherSource`). Editor: `Editor/Sandbox/SandboxLevelGenerator*.cs`, `SandboxPreview.cs`. Testler: `Tests/Editor/Sandbox*Tests.cs`, `SandboxPlaytestCapture.cs` (Explicit).
+- **Üretilmiş veriyi elle düzenleme.** Bölge 1-16: `SandboxLevelGenerator.RunBatch`; bölge 17+: `RunBatchExtra` (var olan bölgeleri korur, `-sandboxRegenerateAll` hepsini yeniden üretir; uzun sürer). Her bölüm çözücüyle doğrulanır, kayıtlı en kısa çözüm testte yeniden ölçülür; bölge 17+ için mekanik kapatılınca çözüm değişmeli (`MechanicMatters` / `ChangesSolution`).
+- **Efe'nin kural kararları (özet; tamamı `Docs/TEST_ALANI_PLANI.md`):** tamamlanmış tüp kilitli (oyuncu, bağ, sağanak, yankı, boru); prizma tüp tepesinde başlar; buhar/kum bölüm başında görsel olarak yerine gider; rozetlerde yazı yerine simge + sayı. Jet Akımı'nda yerler/rozetler sabit, içerik kayar. Mevsim Takvimi'nde sırası gelmemiş renk tüpün son havasını alamaz. Köylü Siparişleri: sıralı tek sipariş, tamamlanınca bloklar tahtadan çıkar, en çok 4 renk. Canlı Hava: aynı tahta dönüşür (Güneşli buhar, Yağmurlu çisenti, Karlı kırağı, Rüzgârlı bağ), 20 varyantın her birinde hava çözümü değiştirir. Ortak Gök: 2-4 oyuncu, 3'er hamle, birlikte kazanılır.
+- **Hız için verilen sınırlar:** Nefes Alan Bulut, Canlı Hava ve Köylü Siparişleri en çok 4 renk (5 renkte çözücü bölüm bulamıyordu). Fırtına Sayacı'nda hamle sayısı durum anahtarına bilinçli olarak girmez (BFS bir duruma hep en az hamleyle ulaşır); bölge 17+ bu kısayolu kullanmaz.
+- **Kanıt (2026-12-02 02:45 +03):** EditMode 265 / 263 / 0 / 2 (atlanan: elle ölçüm testi ve Explicit oynanış kaydı). Oynanış kaydı (`SandboxPlaytestCapture`, batch Play Mode, ekran görüntüleri `Logs/SandboxPlaytest/`): 34/34 oynanış çözüldü, exception yok (son üç küçük çizim düzeltmesinden önce alındı; onlar önizlemeyle kontrol edildi). **Yapılmadı:** Play Mode'da elle oynama, APK, cihaz; telefonu ters çevirme (Eğ) ve aynı telefonda çok oyunculu kullanım gerçek cihazda denenmedi. Windows .exe derlemesi `Handheld.Vibrate` yüzünden kurulmaz; Editor Play Mode kullanılır.
+- **Çalıştırma:** testler `Unity.exe -batchmode -projectPath <proje> -buildTarget Android -runTests -testPlatform EditMode -testResults <xml> -logFile <log>` (editör kapalıyken). Bu klon `Cloudora-main` ile aynı oyuncu kaydını paylaşır (`%USERPROFILE%\AppData\LocalLow\YigitYvz\Cloudora\cloudora-save.json`): Unity'yi açmadan önce yedekle, iki editörü aynı anda Play'de çalıştırma.
+- **Açık konular (Efe'nin kararı bekleniyor):** beğenilen mekaniklerin `efe-prod`'a hangi sırayla taşınacağı; Prizma anlatım cümlesi ("Elmas desenli bloklar prizma.") onayı; push ve git kimliği; ilk ses efekti seçimindeki "hamle" sesi varsayımı (arşivde ayrı hamle sesi yoktu, `karistir` seçildi).
+- **Kayıtlar:** ayrıntılı işlem kaydı `EfeRelease.md` (Türkçe, zaman damgalı, en yeni üstte); ekip kronolojisi `ClaudoraRelease.md`.
 
 ## Belge önceliği
 

@@ -121,6 +121,54 @@ namespace Cloudora.Tests.Editor
             yield return new ExitPlayMode();
         }
 
+        [UnityTest]
+        public IEnumerator LiveWeatherAndCoopAskBeforeTheLevelStarts()
+        {
+            yield return new EnterPlayMode();
+            int motion = PlayerPrefs.GetInt("Cloudora.ReducedMotion", 0);
+            var host = new GameObject("Canvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            try
+            {
+                PlayerPrefs.SetInt("Cloudora.ReducedMotion", 1);
+                var screen = SandboxScreen.Create(host.GetComponent<Canvas>(), AssetDatabase.LoadAssetAtPath<CloudContainerView>(Prefab), null, null);
+                screen.Open();
+                yield return null;
+                int live = System.Array.IndexOf(SandboxCatalog.RegionIds, SandboxCatalog.LiveId), coop = System.Array.IndexOf(SandboxCatalog.RegionIds, SandboxCatalog.CoopId);
+                Button Named(string name) => screen.GetComponentsInChildren<Button>(true).Single(b => b.name == name);
+
+                Named($"Level {live + 1}-1").onClick.Invoke();
+                Assert.That(screen.IsPickerOpen, Is.True, "önce hava seçilmeli");
+                Assert.That(screen.State, Is.Null);
+                Named("Weather Karlı").onClick.Invoke();
+                Assert.That(screen.IsPickerOpen, Is.False);
+                Assert.That(screen.Weather.Current, Is.EqualTo(LiveWeather.Snowy));
+                var snowy = SandboxCatalog.LiveLevel(0, LiveWeather.Snowy);
+                Assert.That(screen.State.Tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())), Is.EqualTo(snowy.Tubes));
+                Assert.That(screen.State.Config.Frost.Any(x => x), Is.True, "karlı havada kırağı");
+                Assert.That(screen.CurrentRegion.Name, Does.Contain("Karlı"));
+                screen.GetComponentInChildren<SandboxIntro>(true).Close();
+                yield return Wait(() => !screen.IsBusy);
+
+                screen.ShowList();
+                yield return null; // eski liste düğmeleri kare sonunda silinir
+                Named($"Level {coop + 1}-1").onClick.Invoke();
+                Assert.That(screen.IsPickerOpen, Is.True, "önce oyuncu sayısı seçilmeli");
+                Named("Players 3").onClick.Invoke();
+                Assert.That(screen.State.Config.Players, Is.EqualTo(3));
+                screen.GetComponentInChildren<SandboxIntro>(true).Close();
+                yield return Wait(() => !screen.IsBusy);
+                var texts = screen.GetComponentsInChildren<Text>().Select(t => t.text).ToArray();
+                Assert.That(texts.Any(x => x.Contains("Sıra 1. oyuncuda")), Is.True, "sıra göstergesi");
+                var (a, b) = SandboxRules.Solve(screen.State)[0];
+                screen.OnTubeClicked(a); screen.OnTubeClicked(b);
+                yield return Wait(() => screen.State.Moves == 1 && !screen.IsBusy);
+                screen.Undo();
+                Assert.That(SandboxRules.TurnMovesLeft(screen.State), Is.EqualTo(3), "Geri Al sırayı da geri alır");
+            }
+            finally { PlayerPrefs.SetInt("Cloudora.ReducedMotion", motion); Object.Destroy(host); }
+            yield return new ExitPlayMode();
+        }
+
         private static IEnumerator Wait(System.Func<bool> done, float seconds = 10f)
         {
             float end = Time.realtimeSinceStartup + seconds;

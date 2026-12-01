@@ -225,6 +225,8 @@ namespace Cloudora.Editor.Sandbox
             if (!string.IsNullOrEmpty(p.Seasons)) parts.Add($"Seasons = \"{p.Seasons}\"");
             if (p.Reaction) parts.Add("Reaction = true");
             if (!string.IsNullOrEmpty(p.Queue)) parts.Add($"Queue = \"{p.Queue}\", QueueEvery = {p.QueueEvery}");
+            if (p.Orders != null && p.Orders.Length > 0) parts.Add($"Basket = {p.Basket}, Orders = new[] {{ {string.Join(", ", p.Orders.Select(o => "\"" + o + "\""))} }}");
+            if (p.Players > 0) parts.Add($"Players = {p.Players}");
             return parts.Count == 0 ? "new SandboxProps()" : "new SandboxProps { " + string.Join(", ", parts) + " }";
         }
     }

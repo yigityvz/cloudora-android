@@ -27,7 +27,8 @@ namespace Cloudora.Sandbox
             // Bölge 17+ (Efe'nin 2026-11-28 listesi)
             "pipes", "reaction", "bulletin", "echo",
             "thermo", "rainbow", "lightning", "breath",
-            "jet", "tilt", "solstice", "seasons"
+            "jet", "tilt", "solstice", "seasons",
+            "orders", "live", "coop"
         };
 
         public const int BaseRegionCount = 16; // HTML'den gelen ilk 16 bölge (SandboxLevelData.Generated.cs)
@@ -38,6 +39,34 @@ namespace Cloudora.Sandbox
 
         public static SandboxLevel Level(int region, int level) =>
             region < BaseRegionCount ? GeneratedLevels[region][level] : GeneratedLevelsExtra[region - BaseRegionCount][level];
+
+        // Canlı Hava: Level() havasız temel tahtayı verir; oynanan bölüm seçilen havanın varyantıdır (5 x 4, hepsi çözücüyle doğrulandı).
+        public const string LiveId = "live", CoopId = "coop";
+        public static SandboxLevel LiveLevel(int level, LiveWeather weather) => GeneratedLiveWeather[(int)weather][level];
+        public static int GeneratedLiveVariants => GeneratedLiveWeather[0].Length;
+
+        public static SandboxRegion LiveRegion(LiveWeather weather) => LiveRegions[(int)weather];
+
+        private static readonly SandboxRegion[] LiveRegions =
+        {
+            new() { Id = LiveId, Name = "Canlı Hava: Güneşli",
+                Rule = "Güneşli hava: güneşler buhara döner. Buhar hep en üstte durur; altındakine ulaşmak için önce buharı taşı.",
+                Start = "Güneşli havada güneşler buhar oldu. Buhar hep yukarı çıkar.", Demo = Demo("bi/iii/bbb"),
+                Steps = new[] { T(2, 0, "Yağmuru buraya koyamazsın: üstte buhar var!"), M(0, 1, "Önce buharı öbür buharlara taşı."), M(2, 0, "Şimdi yağmurlar buluştu. Bitti!") } },
+            new() { Id = LiveId, Name = "Canlı Hava: Yağmurlu",
+                Rule = "Yağmurlu hava: içinde yağmur olan tüpler damla rozeti alır. Onlardan her seferinde sadece 1 hava alınır.",
+                Start = "Yağmurlu havada içinde yağmur olan tüplerde damla rozeti var.", Demo = Demo("baaa/a/bbb", new SandboxProps { Drizzle = new[] { 0, 2 } }),
+                Steps = new[] { M(0, 1, "3 güneş var ama sadece 1 tanesi aktı."), M(0, 1, "Bir tane daha."), M(0, 1, "Ve sonuncusu. Güneş tamam!"), M(0, 2, "Yağmur da tamam. Bitti!") } },
+            new() { Id = LiveId, Name = "Canlı Hava: Karlı",
+                Rule = "Karlı hava: içinde kar olan tüplere kırağı düşer. 3 hamle dokunmazsan donar; bir tüp tamamlayınca buz erir.",
+                Start = "Karlı havada kar olan tüplere kırağı düştü. Rozetteki sayı: donmaya kaç hamle kaldı.", Demo = Demo("c/a/a/a/ccc/a", new SandboxProps { Frost = new[] { 0, 4 } }),
+                Steps = new[] { M(1, 2, "Kırağılı tüplere dokunmadın. Sayı 2'ye indi."), M(3, 2, "Hâlâ dokunmadın. Sayı 1!"), M(2, 1, "3 hamle oldu: kırağılı tüpler dondu!"),
+                    T(0, 4, "Donmuş tüpe dokunulmaz."), M(5, 1, "Güneş tüpü tamamlandı, buz eridi!"), M(0, 4, "Artık karı taşıyabilirsin. Bitti!") } },
+            new() { Id = LiveId, Name = "Canlı Hava: Rüzgârlı",
+                Rule = "Rüzgârlı hava: çizgiyle bağlı iki tüp birlikte eser. Birinden taşıyınca öbürü de aynı havayı gönderir.",
+                Start = "Rüzgârlı havada ilk iki tüp birbirine bağlı.", Demo = Demo("ba/ba/aa/bb", new SandboxProps { Links = new[] { 0, 1 } }),
+                Steps = new[] { M(0, 2, "Birinci tüpten güneş taşıdın. Bağlı tüp de güneşini gönderdi!"), M(0, 3, "Yağmurda da aynısı oldu. İki hamlede bitti!") } },
+        };
 
         private static SandboxLevel Demo(string tubes, SandboxProps props = null) =>
             new SandboxLevel { Tubes = tubes.Split('/'), Props = props ?? new SandboxProps() };
@@ -171,6 +200,21 @@ namespace Cloudora.Sandbox
                 Rule = "Renkler mevsim sırasıyla biter: sırası gelmemiş renk tüpün son havasını alamaz. Sıra ekranda görünür.",
                 Start = "Sıra: önce yağmur, sonra güneş.", Demo = Demo("aaa/bbb/a/b", new SandboxProps { Seasons = "ba" }),
                 Steps = new[] { T(2, 0, "Sıra yağmurda: güneş tüpü son havayı almaz!"), M(3, 1, "Yağmur tamam! Sıra güneşe geçti."), M(2, 0, "Güneşler de tamam. Bitti!") } },
+
+            // Bölge 29-31 (Efe'nin 2026-11-28 listesi)
+            new() { Id = "orders", Name = "Köylü Siparişleri",
+                Rule = "Sepete yalnızca siparişte sıradaki hava konur. Sipariş tamamlanınca sepet boşalır, sıradaki sipariş gelir.",
+                Start = "Sağdaki tüp köylünün sepeti. Sipariş panelde yazıyor.", Demo = Demo("aaab/bbba/ab/", new SandboxProps { Basket = 3, Orders = new[] { "ba" } }),
+                Steps = new[] { T(1, 3, "Sipariş önce yağmur istiyor: güneş sepete konmaz!"), M(0, 3, "Yağmuru sepete koydun."), M(1, 3, "Sıradaki güneş de kondu: sipariş tamam, sepet boşaldı!"),
+                    M(2, 1, "Yağmuru yağmurlara koy."), M(2, 0, "Güneşler de tamam. Bitti!") } },
+            new() { Id = LiveId, Name = "Canlı Hava",
+                Rule = "Bölgeye girerken havayı sen seç: güneşli, yağmurlu, karlı ya da rüzgârlı. Her hava tahtaya bildiğin bir kural ekler.",
+                Start = "Hava seçilince anlatım o havanın kuralını gösterir.", Demo = null, Steps = new SandboxIntroStep[0] },
+            new() { Id = CoopId, Name = "Ortak Gök",
+                Rule = "2-4 kişi aynı telefonda sırayla oynar. Her oyuncu 3 hamle yapar, sonra telefonu sıradakine verir. Tahtayı birlikte çözersiniz.",
+                Start = "Renkli panel sıranın kimde olduğunu gösterir.", Demo = Demo("aab/bba/ab/", new SandboxProps { Players = 2 }),
+                Steps = new[] { M(0, 3, "Sıra 1. oyuncuda: 3 hamlesi var. Yağmuru boş tüpe koydu."), M(1, 0, "Güneşleri birleştirdi. 1 hamlesi kaldı."),
+                    M(2, 1, "Yağmurları birleştirdi. Sıra 2. oyuncuya geçti: telefonu ona ver!"), M(2, 0, "2. oyuncu güneşleri tamamladı."), M(3, 1, "Yağmurlar da tamam. Birlikte kazandınız!") } },
         };
     }
 }

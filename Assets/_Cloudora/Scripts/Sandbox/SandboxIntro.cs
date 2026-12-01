@@ -168,6 +168,7 @@ namespace Cloudora.Sandbox
                             foreach (int i in r.SeasonDone) _board.Pulse(i, new Color(1f, .85f, .4f));
                             if (r.Shifted) for (int i = 0; i < s.Config.N; i++) { int to = (i + 1) % s.Config.N; if (s.Tubes[to].Count > 0) _board.Ghost(i, to, s.Tubes[to][s.Tubes[to].Count - 1]); }
                             if (place) _board.Pulse(step.To, new Color(1f, .84f, .36f));
+                            if (r.Delivered >= 0) yield return _board.ShowDelivery(s.Config.Basket, s.Config.Orders[r.Delivered]);
                             // Kum dibe kayarak iner, buhar yukarı süzülür.
                             var final = s.Tubes[step.To];
                             if (final.Contains(WeatherType.Sand) || final.Contains(WeatherType.Steam))

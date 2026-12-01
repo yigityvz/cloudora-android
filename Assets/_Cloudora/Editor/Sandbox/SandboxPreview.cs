@@ -32,11 +32,23 @@ namespace Cloudora.Editor.Sandbox
                 Capture($"play-{id}-5", region, 4);
                 Capture($"intro-{id}", region, -1);
             }
+            // Canlı Hava: her hava için 1. bölüm ve anlatım; seçim kartları.
+            int live = System.Array.IndexOf(SandboxCatalog.RegionIds, SandboxCatalog.LiveId), coop = System.Array.IndexOf(SandboxCatalog.RegionIds, SandboxCatalog.CoopId);
+            foreach (LiveWeather w in System.Enum.GetValues(typeof(LiveWeather)))
+            {
+                var weather = w;
+                Capture($"play-live-{w}-1", live, 0, s => s.Weather.Current = weather);
+                Capture($"play-live-{w}-5", live, 4, s => s.Weather.Current = weather);
+                Capture($"intro-live-{w}", live, -1, s => s.Weather.Current = weather);
+            }
+            Capture("picker-live", -2, 0, s => s.Enter(live, 0));
+            Capture("picker-coop", -2, 0, s => s.Enter(coop, 0));
+            Capture("play-coop-4p", coop, 2, s => s.Players = 4);
             Debug.Log("CLOUDORA_SANDBOX_PREVIEW PASS");
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }
 
-        private static void Capture(string name, int region, int level)
+        private static void Capture(string name, int region, int level, System.Action<SandboxScreen> setup = null)
         {
             const int width = 750, height = 1334;
             var cameraGo = new GameObject("PreviewCamera", typeof(Camera)); var camera = cameraGo.GetComponent<Camera>();
@@ -50,7 +62,9 @@ namespace Cloudora.Editor.Sandbox
                 var prefab = AssetDatabase.LoadAssetAtPath<CloudContainerView>("Assets/_Cloudora/Prefabs/CloudContainer.prefab");
                 var screen = SandboxScreen.Create(canvas, prefab, null, null);
                 screen.gameObject.SetActive(true);
-                if (region >= 0 && level >= 0) screen.StartLevel(region, level, false);
+                setup?.Invoke(screen);
+                if (region == -2) { } // kurulum her şeyi yaptı (seçim kartı)
+                else if (region >= 0 && level >= 0) screen.StartLevel(region, level, false);
                 else if (region >= 0) { screen.StartLevel(region, 0, true); }
                 else screen.ShowList();
                 foreach (var safe in host.GetComponentsInChildren<SafeAreaFitter>(true)) { safe.enabled = false; var r = (RectTransform)safe.transform; r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero; }

@@ -33,6 +33,10 @@ namespace Cloudora.Sandbox
         public int Tilts;            // Eğ: bölüm başına hak; tamamlanmamış tüplerde alt ile üst yer değiştirir
         public int DayEvery;         // Gün Dönümü: her N hamlede gündüz/gece; gündüz ay, gece güneş alınamaz
         public string Seasons;       // Mevsim Takvimi: renk sırası (harf kodları); tüp yalnızca sırası gelince tamamlanır
+        // Bölge 29-31 (Efe'nin 2026-11-28 listesi)
+        public int Basket = -1;      // Köylü Siparişleri: sepet tüpü (-1: yok)
+        public string[] Orders;      // siparişler sırayla; her sipariş sepete bu sırayla konacak havalar (harf kodları, en çok 3)
+        public int Players;          // Ortak Gök: oyuncu sayısı (2-4, oyuna girerken seçilir); sırayla TurnMoves hamle
     }
 
     [Serializable]
@@ -63,6 +67,10 @@ namespace Cloudora.Sandbox
         public int JetEvery, Tilts, DayEvery;
         public WeatherType[] Seasons = new WeatherType[0];
         public bool HasSeasons => Seasons.Length > 0;
+        public int Basket = -1;
+        public WeatherType[][] Orders = new WeatherType[0][];
+        public bool HasOrders => Orders.Length > 0;
+        public int Players;
     }
 
     public struct SandboxEcho
@@ -87,6 +95,8 @@ namespace Cloudora.Sandbox
         public int TiltsLeft;        // Eğ: kalan hak
         public int SeasonIndex;      // Mevsim Takvimi: sıradaki mevsim
         public bool[] SeasonDone;    // Mevsim Takvimi: tamamlanıp kilitlenen tüpler
+        public int OrderIndex;       // Köylü Siparişleri: sıradaki sipariş
+        public int[] Scores;         // Ortak Gök: her oyuncunun tamamladığı tüp sayısı
 
         public SandboxState Clone()
         {
@@ -98,7 +108,8 @@ namespace Cloudora.Sandbox
                 Open = (bool[])Open.Clone(), Done = (bool[])Done.Clone(), Moves = Moves, Failed = Failed,
                 QueueIndex = QueueIndex, Pending = Pending, Echoes = new List<SandboxEcho>(Echoes),
                 Caps = (int[])Caps.Clone(), FrostOff = (bool[])FrostOff.Clone(), DarkOff = (bool[])DarkOff.Clone(), RainbowPairs = (bool[])RainbowPairs.Clone(),
-                TiltsLeft = TiltsLeft, SeasonIndex = SeasonIndex, SeasonDone = (bool[])SeasonDone.Clone()
+                TiltsLeft = TiltsLeft, SeasonIndex = SeasonIndex, SeasonDone = (bool[])SeasonDone.Clone(),
+                OrderIndex = OrderIndex, Scores = (int[])Scores.Clone()
             };
         }
     }
@@ -117,6 +128,7 @@ namespace Cloudora.Sandbox
         public int Breathed = -1, BreathDelta; // nefes alan tüp ve kapasite değişimi
         public bool Shifted, Tilted;    // Jet Akımı kaydırdı; Eğ yapıldı
         public readonly List<int> SeasonDone = new(); // bu hamlede mevsimi gelip kilitlenen tüpler
+        public int Delivered = -1;      // Köylü Siparişleri: bu hamlede tamamlanıp sepetten çıkan siparişin indeksi
     }
 
     public static class SandboxRules
@@ -185,6 +197,12 @@ namespace Cloudora.Sandbox
             if (p.Breath != null) foreach (var e in p.Breath) { c.BreathStart[e[0]] = e[1]; c.HasBreath = true; }
             c.JetEvery = Math.Max(0, p.JetEvery); c.Tilts = Math.Max(0, p.Tilts); c.DayEvery = Math.Max(0, p.DayEvery);
             if (!string.IsNullOrEmpty(p.Seasons)) { c.Seasons = new WeatherType[p.Seasons.Length]; for (int k = 0; k < p.Seasons.Length; k++) c.Seasons[k] = FromCode(p.Seasons[k]); }
+            if (p.Orders != null && p.Orders.Length > 0 && p.Basket >= 0 && p.Basket < n)
+            {
+                c.Basket = p.Basket; c.Orders = new WeatherType[p.Orders.Length][];
+                for (int k = 0; k < p.Orders.Length; k++) { c.Orders[k] = new WeatherType[p.Orders[k].Length]; for (int j = 0; j < p.Orders[k].Length; j++) c.Orders[k][j] = FromCode(p.Orders[k][j]); }
+            }
+            c.Players = p.Players >= 2 ? Math.Min(4, p.Players) : 0;
 
             var tubes = new List<WeatherType>[n];
             for (int i = 0; i < n; i++)
@@ -199,7 +217,7 @@ namespace Cloudora.Sandbox
             {
                 Config = c, Tubes = tubes, Timer = new int[n], Iced = new bool[n], Open = new bool[n], Done = new bool[n],
                 Caps = caps, FrostOff = new bool[n], DarkOff = new bool[n], RainbowPairs = new bool[Math.Max(0, n - 1)],
-                TiltsLeft = c.Tilts, SeasonDone = new bool[n]
+                TiltsLeft = c.Tilts, SeasonDone = new bool[n], Scores = new int[4]
             };
         }
 
@@ -271,9 +289,18 @@ namespace Cloudora.Sandbox
             }
             if (IsDark(s, b)) return 0;   // Kara Bulut: içine konamaz
             if (c.Well[a]) return 0;   // Yağmur Kuyusu: içinden alınamaz
+            if (a == c.Basket) return 0; // Köylü Siparişleri: sepetten geri alınmaz
             var A = s.Tubes[a]; var B = s.Tubes[b];
             if (A.Count == 0) return 0;
             int n = c.Drizzle[a] ? 1 : TopGroup(A); // Çisenti: tek tek
+            if (b == c.Basket)
+            {
+                // Köylü Siparişleri: sepete yalnızca siparişte sıradaki hava konur, siparişte yazdığı kadar (Efe'nin kararı, 2026-11-29).
+                if (s.OrderIndex >= c.Orders.Length) return 0;
+                var order = c.Orders[s.OrderIndex]; var top = A[A.Count - 1]; int take = 0;
+                while (take < n && B.Count + take < order.Length && order[B.Count + take] == top) take++;
+                return take;
+            }
             if (c.BreathStart[b] >= 0)
             {
                 // Nefes Alan Bulut: her renk konabilir. Kapasite önce değişir, sonra dökülür (yoksa tüp hiç dolamazdı).
@@ -406,7 +433,7 @@ namespace Cloudora.Sandbox
 
             // Çift Yönlü Rüzgâr
             int p = c.Link[a];
-            if (p >= 0 && p != b && !Locked(s, p) && !Complete(s, p) && !c.Well[p] && s.Tubes[p].Count > 0 && TopCode(s, p) == (int)w && s.Tubes[b].Count < Cap(s, b))
+            if (p >= 0 && p != b && b != c.Basket && !Locked(s, p) && !Complete(s, p) && !c.Well[p] && s.Tubes[p].Count > 0 && TopCode(s, p) == (int)w && s.Tubes[b].Count < Cap(s, b))
             {
                 int extra = Math.Min(c.Drizzle[p] ? 1 : TopGroup(s.Tubes[p]), Cap(s, b) - s.Tubes[b].Count);
                 Transfer(s, p, b, extra); r.Linked = p; r.LinkedCount = extra;
@@ -424,6 +451,7 @@ namespace Cloudora.Sandbox
             Flow(s, r);
             Thermometer(s, r);
             UpdateSeasons(s, r);
+            Deliver(s, r);
 
             r.Completed = Complete(s, b);
             // Kırağı
@@ -518,8 +546,29 @@ namespace Cloudora.Sandbox
             }
             // Hava Durumu Bülteni: her QueueEvery döküm hamlesinde sıradaki hava düşer; oyuncu yerini seçer.
             if (c.HasQueue && s.QueueIndex < c.Queue.Length && s.Moves % c.QueueEvery == 0) { s.Pending = true; r.Dropped = true; }
+            // Ortak Gök: bu hamlede tamamlanan tüpler hamleyi yapan oyuncuya yazılır (birlikte kazanılır, sonuçta gösterilir).
+            if (c.Players > 1)
+            {
+                int who = (s.Moves - 1) / TurnMoves % c.Players;
+                for (int i = 0; i < c.N; i++) if (!wasComplete[i] && Complete(s, i)) s.Scores[who]++;
+            }
             return r;
         }
+
+        // Ortak Gök: her oyuncu sırayla TurnMoves döküm hamlesi yapar; sıra hamle sayısından gelir (Geri Al ile birlikte döner).
+        public const int TurnMoves = 3;
+        public static int CurrentPlayer(SandboxState s) => s.Config.Players > 1 ? s.Moves / TurnMoves % s.Config.Players : 0;
+        public static int TurnMovesLeft(SandboxState s) => TurnMoves - s.Moves % TurnMoves;
+
+        // Köylü Siparişleri: sipariş tamamlanınca sepet boşalır (havalar tahtadan çıkar), sıradaki sipariş gelir.
+        private static void Deliver(SandboxState s, SandboxMoveResult r)
+        {
+            var c = s.Config;
+            if (c.Basket < 0 || s.OrderIndex >= c.Orders.Length || s.Tubes[c.Basket].Count < c.Orders[s.OrderIndex].Length) return;
+            s.Tubes[c.Basket].Clear(); r.Delivered = s.OrderIndex; s.OrderIndex++;
+        }
+
+        public static WeatherType[] CurrentOrder(SandboxState s) => s.OrderIndex < s.Config.Orders.Length ? s.Config.Orders[s.OrderIndex] : null;
 
         public static bool IsNight(SandboxState s) => s.Config.DayEvery > 0 && (s.Moves / s.Config.DayEvery) % 2 == 1;
         public static int PhaseLeft(SandboxState s) => s.Config.DayEvery - s.Moves % s.Config.DayEvery;
@@ -607,6 +656,7 @@ namespace Cloudora.Sandbox
         {
             if (s.Failed || s.Pending || s.QueueIndex < s.Config.Queue.Length) return false;
             if (s.Config.HasSeasons && s.SeasonIndex < s.Config.Seasons.Length) return false;
+            if (s.Config.HasOrders && s.OrderIndex < s.Config.Orders.Length) return false;
             for (int i = 0; i < s.Config.N; i++) if (s.Tubes[i].Count > 0 && !Complete(s, i)) return false;
             return true;
         }
@@ -640,6 +690,9 @@ namespace Cloudora.Sandbox
             if (s.Config.DayEvery > 0) k.Append("|d").Append(s.Moves % (2 * s.Config.DayEvery));
             if (s.Config.Tilts > 0) k.Append("|t").Append(s.TiltsLeft);
             if (s.Config.HasSeasons) { k.Append("|s").Append(s.SeasonIndex); foreach (bool x in s.SeasonDone) k.Append(x ? '1' : '0'); }
+            // Bölge 29-31: sipariş ilerlemesi (sepet içeriği tüplerde), tur sırası ve oyuncu sayaçları.
+            if (s.Config.HasOrders) k.Append("|o").Append(s.OrderIndex);
+            if (s.Config.Players > 1) { k.Append("|p").Append(s.Moves % (TurnMoves * s.Config.Players)); foreach (int x in s.Scores) k.Append(',').Append(x); }
             return k.ToString();
         }
 

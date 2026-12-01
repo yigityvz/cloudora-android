@@ -12,7 +12,7 @@ namespace Cloudora.Tests.Editor
         public void RegionsWithFiveLevelsEach()
         {
             Assert.That(SandboxCatalog.BaseRegionCount, Is.EqualTo(16));
-            Assert.That(SandboxCatalog.RegionCount, Is.EqualTo(28), "16 HTML bölgesi + bölge 17-28");
+            Assert.That(SandboxCatalog.RegionCount, Is.EqualTo(31), "16 HTML bölgesi + bölge 17-31");
             for (int r = 0; r < SandboxCatalog.RegionCount; r++)
             {
                 Assert.That(SandboxCatalog.Region(r).Id, Is.EqualTo(SandboxCatalog.RegionIds[r]));
@@ -80,16 +80,24 @@ namespace Cloudora.Tests.Editor
             {
                 var region = SandboxCatalog.Region(r);
                 Assert.That(region.Name, Is.Not.Empty); Assert.That(region.Rule, Is.Not.Empty);
-                if (region.Demo == null) { Assert.That(region.Id, Is.EqualTo("karma")); continue; }
-                var s = SandboxRules.Create(region.Demo);
-                foreach (var step in region.Steps)
-                {
-                    bool ok = SandboxRules.CanApply(s, step.From, step.To);
-                    if (step.Try) Assert.That(ok, Is.False, $"{region.Id}: '{step.Text}' yapılamamalı");
-                    else { Assert.That(ok, Is.True, $"{region.Id}: '{step.Text}' yapılabilmeli"); SandboxRules.Apply(s, step.From, step.To); }
-                }
-                Assert.That(SandboxRules.Solved(s), Is.True, region.Id + ": anlatım çözümle bitmeli");
+                // Karma yalnızca yazı; Canlı Hava'nın anlatımı seçilen havadan gelir (aşağıda dördü de denenir).
+                if (region.Demo == null) { Assert.That(region.Id == "karma" || region.Id == SandboxCatalog.LiveId, Is.True, region.Id); continue; }
+                PlayIntro(region);
             }
+            foreach (LiveWeather w in System.Enum.GetValues(typeof(LiveWeather))) PlayIntro(SandboxCatalog.LiveRegion(w));
+        }
+
+        private static void PlayIntro(SandboxRegion region)
+        {
+            Assert.That(region.Name, Is.Not.Empty); Assert.That(region.Rule, Is.Not.Empty);
+            var s = SandboxRules.Create(region.Demo);
+            foreach (var step in region.Steps)
+            {
+                bool ok = SandboxRules.CanApply(s, step.From, step.To);
+                if (step.Try) Assert.That(ok, Is.False, $"{region.Name}: '{step.Text}' yapılamamalı");
+                else { Assert.That(ok, Is.True, $"{region.Name}: '{step.Text}' yapılabilmeli"); SandboxRules.Apply(s, step.From, step.To); }
+            }
+            Assert.That(SandboxRules.Solved(s), Is.True, region.Name + ": anlatım çözümle bitmeli");
         }
 
         [Test]
@@ -101,8 +109,35 @@ namespace Cloudora.Tests.Editor
                 var level = SandboxCatalog.Level(r, l);
                 var sol = SandboxRules.Solve(SandboxRules.Create(level), 250000);
                 Assert.That(sol, Is.Not.Null);
+                string id = SandboxCatalog.RegionIds[r];
+                if (id == SandboxCatalog.LiveId) continue; // LiveWeatherVariantsAreSolvableAndEachWeatherMatters
+                // Ortak Gök kuralı değiştirmez, sırayı değiştirir: 4 oyuncunun her biri en az bir kez oynamalı.
+                if (id == SandboxCatalog.CoopId) { Assert.That(sol.Count, Is.GreaterThanOrEqualTo(SandboxLevelGenerator.CoopMinMoves), $"coop {l + 1}: 4 oyuncuya sıra gelmeli"); continue; }
                 Assert.That(SandboxLevelGenerator.MechanicMatters(level, SandboxCatalog.RegionIds[r], sol), Is.True,
                     $"{SandboxCatalog.RegionIds[r]} {l + 1}: mekanik kapatılınca çözüm bozulmalı");
+            }
+        }
+
+        [Test]
+        public void LiveWeatherVariantsAreSolvableAndEachWeatherMatters()
+        {
+            int region = System.Array.IndexOf(SandboxCatalog.RegionIds, SandboxCatalog.LiveId);
+            Assert.That(SandboxCatalog.GeneratedLiveVariants, Is.EqualTo(SandboxCatalog.LevelsPerRegion));
+            for (int l = 0; l < SandboxCatalog.LevelsPerRegion; l++)
+            foreach (LiveWeather w in System.Enum.GetValues(typeof(LiveWeather)))
+            {
+                string name = $"live {l + 1} {w}";
+                var plain = SandboxCatalog.Level(region, l); var v = SandboxCatalog.LiveLevel(l, w);
+                var expected = SandboxLevelGenerator.WithWeather(plain, w, v.Props.Links);
+                Assert.That(v.Tubes, Is.EqualTo(expected.Tubes), name + ": aynı tahta + seçilen hava");
+                Assert.That(SandboxCodeWriter.Props(v.Props), Is.EqualTo(SandboxCodeWriter.Props(expected.Props)), name + ": hava mekaniği");
+                if (w == LiveWeather.Windy) Assert.That(v.Props.Links, Is.Not.Null.And.Not.Empty, name);
+                var s = SandboxRules.Create(v);
+                Assert.That(Enumerable.Range(0, s.Config.N).Any(i => SandboxRules.Complete(s, i)), Is.False, name + ": başlangıçta tamamlanmış tüp olmamalı");
+                var sol = SandboxRules.Solve(s, 250000);
+                Assert.That(sol, Is.Not.Null, name + ": çözülebilir olmalı");
+                Assert.That(sol.Count, Is.EqualTo(v.Solution), name + ": kayıtlı en kısa çözüm");
+                Assert.That(SandboxLevelGenerator.ChangesSolution(v, plain, sol), Is.True, name + ": hava çözümü değiştirmeli");
             }
         }
 

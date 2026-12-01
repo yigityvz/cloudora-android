@@ -103,6 +103,67 @@ namespace Cloudora.Sandbox
                 new SandboxLevel { Tubes = new[] { "cdbd", "abea", "bbed", "edea", "cacc", "", "" }, Props = new SandboxProps { Seasons = "badec" }, Solution = 15, Seed = 28004 },
                 new SandboxLevel { Tubes = new[] { "acfb", "fcaa", "bbda", "dfdc", "cbfd", "", "" }, Props = new SandboxProps { Seasons = "adfcb" }, Solution = 16, Seed = 28005 },
             },
+            new[] // 29. orders
+            {
+                new SandboxLevel { Tubes = new[] { "dcda", "acdd", "ccad", "ada", "", "" }, Props = new SandboxProps { Basket = 5, Orders = new[] { "dda" } }, Solution = 10, Seed = 29001 },
+                new SandboxLevel { Tubes = new[] { "baaa", "bdbd", "badb", "ad", "", "" }, Props = new SandboxProps { Basket = 5, Orders = new[] { "ba" } }, Solution = 10, Seed = 29002 },
+                new SandboxLevel { Tubes = new[] { "cbac", "bbee", "cace", "acbe", "baae", "", "" }, Props = new SandboxProps { Basket = 6, Orders = new[] { "ce", "ba" } }, Solution = 14, Seed = 29003 },
+                new SandboxLevel { Tubes = new[] { "ceed", "eccc", "beee", "bbdc", "ebbd", "ccdd", "", "" }, Props = new SandboxProps { Basket = 7, Orders = new[] { "ede", "bce", "cc" } }, Solution = 13, Seed = 29005 },
+                new SandboxLevel { Tubes = new[] { "bbcb", "abbd", "acac", "aabd", "aacd", "cddd", "", "" }, Props = new SandboxProps { Basket = 7, Orders = new[] { "ab", "adc", "bad" } }, Solution = 15, Seed = 29004 },
+            },
+            new[] // 30. live
+            {
+                new SandboxLevel { Tubes = new[] { "ccbb", "cbaa", "caba", "", "" }, Props = new SandboxProps(), Solution = 8, Seed = 30001 },
+                new SandboxLevel { Tubes = new[] { "aaba", "accb", "bcbc", "", "" }, Props = new SandboxProps(), Solution = 9, Seed = 30002 },
+                new SandboxLevel { Tubes = new[] { "ebcc", "eaeb", "ebbc", "caaa", "", "" }, Props = new SandboxProps(), Solution = 10, Seed = 30003 },
+                new SandboxLevel { Tubes = new[] { "bada", "bbcb", "dadc", "dacc", "", "" }, Props = new SandboxProps(), Solution = 12, Seed = 30004 },
+                new SandboxLevel { Tubes = new[] { "bcae", "eebe", "ccab", "baca", "", "" }, Props = new SandboxProps(), Solution = 12, Seed = 30005 },
+            },
+            new[] // 31. coop
+            {
+                new SandboxLevel { Tubes = new[] { "afca", "facf", "cfca", "", "" }, Props = new SandboxProps(), Solution = 11, Seed = 31001 },
+                new SandboxLevel { Tubes = new[] { "cbfb", "cbcf", "fbcf", "", "" }, Props = new SandboxProps(), Solution = 11, Seed = 31002 },
+                new SandboxLevel { Tubes = new[] { "ceaa", "affc", "ecef", "eacf", "", "" }, Props = new SandboxProps(), Solution = 11, Seed = 31003 },
+                new SandboxLevel { Tubes = new[] { "cabb", "ffcb", "feca", "baec", "eefa", "", "" }, Props = new SandboxProps(), Solution = 14, Seed = 31005 },
+                new SandboxLevel { Tubes = new[] { "feac", "fadd", "cedf", "eaef", "dcca", "", "" }, Props = new SandboxProps(), Solution = 15, Seed = 31004 },
+            },
+        };
+
+        // Canlı Hava varyantları: [hava (Güneşli, Yağmurlu, Karlı, Rüzgârlı)][bölüm]
+        private static readonly SandboxLevel[][] GeneratedLiveWeather =
+        {
+            new[] // Sunny
+            {
+                new SandboxLevel { Tubes = new[] { "ccbb", "cbii", "cbii", "", "" }, Props = new SandboxProps(), Solution = 7, Seed = 30001 },
+                new SandboxLevel { Tubes = new[] { "biii", "ccbi", "bcbc", "", "" }, Props = new SandboxProps(), Solution = 7, Seed = 30002 },
+                new SandboxLevel { Tubes = new[] { "ebcc", "eebi", "ebbc", "ciii", "", "" }, Props = new SandboxProps(), Solution = 9, Seed = 30003 },
+                new SandboxLevel { Tubes = new[] { "bdii", "bbcb", "ddci", "dcci", "", "" }, Props = new SandboxProps(), Solution = 10, Seed = 30004 },
+                new SandboxLevel { Tubes = new[] { "bcei", "eebe", "ccbi", "bcii", "", "" }, Props = new SandboxProps(), Solution = 10, Seed = 30005 },
+            },
+            new[] // Rainy
+            {
+                new SandboxLevel { Tubes = new[] { "ccbb", "cbaa", "caba", "", "" }, Props = new SandboxProps { Drizzle = new[] { 0, 1, 2 } }, Solution = 10, Seed = 30001 },
+                new SandboxLevel { Tubes = new[] { "aaba", "accb", "bcbc", "", "" }, Props = new SandboxProps { Drizzle = new[] { 0, 1, 2 } }, Solution = 11, Seed = 30002 },
+                new SandboxLevel { Tubes = new[] { "ebcc", "eaeb", "ebbc", "caaa", "", "" }, Props = new SandboxProps { Drizzle = new[] { 0, 1, 2 } }, Solution = 12, Seed = 30003 },
+                new SandboxLevel { Tubes = new[] { "bada", "bbcb", "dadc", "dacc", "", "" }, Props = new SandboxProps { Drizzle = new[] { 0, 1 } }, Solution = 13, Seed = 30004 },
+                new SandboxLevel { Tubes = new[] { "bcae", "eebe", "ccab", "baca", "", "" }, Props = new SandboxProps { Drizzle = new[] { 0, 1, 2, 3 } }, Solution = 13, Seed = 30005 },
+            },
+            new[] // Snowy
+            {
+                new SandboxLevel { Tubes = new[] { "ccbb", "cbaa", "caba", "", "" }, Props = new SandboxProps { Frost = new[] { 0, 1, 2 } }, Solution = 8, Seed = 30001 },
+                new SandboxLevel { Tubes = new[] { "aaba", "accb", "bcbc", "", "" }, Props = new SandboxProps { Frost = new[] { 1, 2 } }, Solution = 9, Seed = 30002 },
+                new SandboxLevel { Tubes = new[] { "ebcc", "eaeb", "ebbc", "caaa", "", "" }, Props = new SandboxProps { Frost = new[] { 0, 2, 3 } }, Solution = 10, Seed = 30003 },
+                new SandboxLevel { Tubes = new[] { "bada", "bbcb", "dadc", "dacc", "", "" }, Props = new SandboxProps { Frost = new[] { 1, 2, 3 } }, Solution = 12, Seed = 30004 },
+                new SandboxLevel { Tubes = new[] { "bcae", "eebe", "ccab", "baca", "", "" }, Props = new SandboxProps { Frost = new[] { 0, 2, 3 } }, Solution = 12, Seed = 30005 },
+            },
+            new[] // Windy
+            {
+                new SandboxLevel { Tubes = new[] { "ccbb", "cbaa", "caba", "", "" }, Props = new SandboxProps { Links = new[] { 2, 1 } }, Solution = 5, Seed = 30001 },
+                new SandboxLevel { Tubes = new[] { "aaba", "accb", "bcbc", "", "" }, Props = new SandboxProps { Links = new[] { 2, 0 } }, Solution = 8, Seed = 30002 },
+                new SandboxLevel { Tubes = new[] { "ebcc", "eaeb", "ebbc", "caaa", "", "" }, Props = new SandboxProps { Links = new[] { 0, 3 } }, Solution = 10, Seed = 30003 },
+                new SandboxLevel { Tubes = new[] { "bada", "bbcb", "dadc", "dacc", "", "" }, Props = new SandboxProps { Links = new[] { 2, 1, 0, 3 } }, Solution = 10, Seed = 30004 },
+                new SandboxLevel { Tubes = new[] { "bcae", "eebe", "ccab", "baca", "", "" }, Props = new SandboxProps { Links = new[] { 3, 0, 1, 2 } }, Solution = 9, Seed = 30005 },
+            },
         };
     }
 }

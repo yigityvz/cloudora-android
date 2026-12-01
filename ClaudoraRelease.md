@@ -4,6 +4,10 @@ Claude Code tarafından bu projede yapılan her işlemin kaydı. En yeni kayıt 
 
 ---
 
+## 2026-12-02 02:45 +03 — Efe: Test Alanı bölge 29-31, Test Alanı tamam (dal efe-sandbox)
+- Köylü Siparişleri, Canlı Hava (4 hava × 5 varyant), Ortak Gök; Test Alanı artık 31 bölge × 5 bölüm. Ayrıntı: `EfeRelease.md` (2026-12-02 02:45 +03), plan: `Docs/TEST_ALANI_PLANI.md`, ekip özeti: `Docs/GUNCEL_DURUM.md` "Efe dalları".
+- Değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde; ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 265 / 263 / 0 / 2. Push yok.
+
 ## 2026-11-29 17:12 +03 — Efe: Test Alanı bölge 25-28 (dal efe-sandbox)
 - Jet Akımı, Eğ, Gün Dönümü, Mevsim Takvimi; 20 bölüm. Ayrıntı: `EfeRelease.md` (2026-11-29 17:12 +03), plan: `Docs/TEST_ALANI_PLANI.md`.
 - Değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde; ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 256 / 254 / 0 / 2. Push yok.

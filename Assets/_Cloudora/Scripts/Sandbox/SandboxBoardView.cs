@@ -26,6 +26,9 @@ namespace Cloudora.Sandbox
         private readonly List<DesignPanel> _queueChips = new();
         private readonly List<WeatherGlyph> _queueGlyphs = new();
         private static readonly Color PendingGlow = new(1f, .84f, .36f);
+        // Ortak Gök oyuncu renkleri: turuncu, mavi, yeşil, pembe.
+        public static readonly Color[] PlayerColors = { new(1f, .55f, .26f), new(.3f, .76f, 1f), new(.48f, .88f, .48f), new(1f, .44f, .71f) };
+        private DesignPanel _queueBack;
 
         public IReadOnlyList<CloudContainerView> Views => _views;
         public bool QueueBelow; // bülten paneli tüplerin altında (oyun ekranı) ya da üstünde (anlatım)
@@ -158,13 +161,14 @@ namespace Cloudora.Sandbox
         private void SyncQueue()
         {
             var c = _state.Config;
-            bool show = c.HasQueue || c.HasSeasons || c.JetEvery > 0 || c.DayEvery > 0;
+            bool show = c.HasQueue || c.HasSeasons || c.JetEvery > 0 || c.DayEvery > 0 || c.HasOrders || c.Players > 1;
             if (!show) { if (_queueRoot) _queueRoot.gameObject.SetActive(false); return; }
             if (!_queueRoot)
             {
                 _queueRoot = DesignUI.Rect(_overlay, "Sandbox bulletin", 0, 0, 190, 34);
-                var back = DesignUI.Panel(_queueRoot, "Back", 0, 0, 190, 34, "#173f5cf2", "#0f2c44f2", 12, "#cfe9f566", 1); back.raycastTarget = false;
+                var back = DesignUI.Panel(_queueRoot, "Back", 0, 0, 190, 34, "#173f5cf2", "#0f2c44f2", 12, "#cfe9f566", 1); back.raycastTarget = false; _queueBack = back;
                 _queueLabel = DesignUI.Label(_queueRoot, "", 8, 0, 78, 34, 10, DesignUI.White, TextAnchor.MiddleLeft); _queueLabel.raycastTarget = false;
+                _queueLabel.horizontalOverflow = HorizontalWrapMode.Overflow; // "SİPARİŞ TAMAM" tek satır (çip yokken yer var)
                 for (int k = 0; k < 3; k++)
                 {
                     var chip = DesignUI.Panel(_queueRoot, "Next " + (k + 1), 86 + k * 34, 4, 26, 26, "#ffffff", "#dddddd", 8, "#ffffff88", 1); chip.raycastTarget = false;
@@ -175,6 +179,8 @@ namespace Cloudora.Sandbox
             _queueRoot.gameObject.SetActive(true);
             _queueRoot.SetAsLastSibling();
             var chips = new List<WeatherType>();
+            Color? chipColour = null; // Ortak Gök: çipler oyuncu renginde, kalan hamle sayısı kadar
+            _queueBack.Top = DesignUI.C("#173f5cf2"); _queueBack.Bottom = DesignUI.C("#0f2c44f2");
             if (c.HasQueue)
             {
                 int left = c.QueueEvery - _state.Moves % c.QueueEvery;
@@ -193,15 +199,32 @@ namespace Cloudora.Sandbox
                 _queueLabel.text = (night ? "GECE " : "GÜNDÜZ ") + SandboxRules.PhaseLeft(_state);
                 chips.Add(night ? WeatherType.Moon : WeatherType.Sun);
             }
+            else if (c.HasOrders)
+            {
+                // Köylü Siparişleri: sepete sırada konacak havalar (ilki parlak).
+                var order = SandboxRules.CurrentOrder(_state);
+                _queueLabel.text = order == null ? "SİPARİŞ TAMAM" : $"SİPARİŞ {_state.OrderIndex + 1}/{c.Orders.Length}";
+                if (order != null) for (int k = _state.Tubes[c.Basket].Count; k < order.Length && chips.Count < 3; k++) chips.Add(order[k]);
+            }
+            else if (c.Players > 1)
+            {
+                int p = SandboxRules.CurrentPlayer(_state);
+                _queueLabel.text = $"{p + 1}. OYUNCU";
+                chipColour = PlayerColors[p];
+                for (int k = 0; k < SandboxRules.TurnMovesLeft(_state); k++) chips.Add(WeatherType.Sun);
+                _queueBack.Top = Color.Lerp(PlayerColors[p], new Color(.06f, .16f, .25f), .55f); _queueBack.Bottom = Color.Lerp(PlayerColors[p], new Color(.04f, .1f, .17f), .7f);
+            }
+            _queueBack.SetAllDirty();
             for (int k = 0; k < 3; k++)
             {
                 bool has = k < chips.Count;
                 _queueChips[k].gameObject.SetActive(has);
                 if (!has) continue;
-                var col = CloudContainerView.GetColor(chips[k]);
-                if (k > 0) col = Color.Lerp(col, new Color(.1f, .2f, .3f), .35f);
+                var col = chipColour ?? CloudContainerView.GetColor(chips[k]);
+                if (k > 0 && chipColour == null) col = Color.Lerp(col, new Color(.1f, .2f, .3f), .35f);
                 _queueChips[k].Top = col; _queueChips[k].Bottom = Color.Lerp(col, Color.black, .2f); _queueChips[k].SetAllDirty();
-                _queueGlyphs[k].SetElement(chips[k]);
+                _queueGlyphs[k].gameObject.SetActive(chipColour == null);
+                if (chipColour == null) _queueGlyphs[k].SetElement(chips[k]);
             }
         }
 
@@ -210,6 +233,7 @@ namespace Cloudora.Sandbox
         {
             var c = _state.Config; var s = _state; urgent = false;
             var items = new List<(SandboxIconKind, string)>();
+            if (i == c.Basket) items.Add((SandboxIconKind.Basket, null));
             if (c.Seal[i] >= 0 && !s.Open[i]) items.Add((SandboxIconKind.Lock, null));
             if (c.Thermo[i]) { int temp = SandboxRules.Temperature(s, i); items.Add((SandboxIconKind.Thermo, temp > 0 ? "+" + temp : temp.ToString())); }
             if (c.BreathStart[i] >= 0) items.Add((SandboxIconKind.Breath, s.Caps[i].ToString()));
@@ -298,6 +322,19 @@ namespace Cloudora.Sandbox
             Pulse(to, CloudContainerView.GetColor(type));
         }
 
+        // Köylü Siparişleri: tamamlanan sipariş sepette bir an görünür, parlar, sonra sepet boşalır.
+        public System.Collections.IEnumerator ShowDelivery(int i, WeatherType[] order)
+        {
+            if (i < 0 || i >= _views.Count) yield break;
+            var gold = new Color(1f, .85f, .4f);
+            _views[i].RestoreElements(order);
+            Pulse(i, gold);
+            yield return new WaitForSecondsRealtime(.55f);
+            if (_state == null || i >= _views.Count || i >= _state.Tubes.Length) yield break;
+            _views[i].RestoreElements(_state.Tubes[i]);
+            Pulse(i, gold);
+        }
+
         // Anlatımda dokunulacak tüpü gösteren halka.
         public void Tap(int i)
         {
@@ -384,7 +421,11 @@ namespace Cloudora.Sandbox
         public static Vector2 Along(Vector2 a, Vector2 b, float t, bool curved)
         {
             if (!curved) return Vector2.Lerp(a, b, t);
-            var mid = (a + b) * .5f + Vector2.up * Mathf.Clamp(Vector2.Distance(a, b) * .28f, 14, 60);
+            var d = b - a;
+            // Alt alta iki tüp: kavis yandan dolaşır, üstteki tüpün içinden geçmesin.
+            var mid = Mathf.Abs(d.x) < Mathf.Abs(d.y) * .5f
+                ? (a + b) * .5f + Vector2.left * Mathf.Clamp(d.magnitude * .7f, 40, 120)
+                : (a + b) * .5f + Vector2.up * Mathf.Clamp(d.magnitude * .28f, 14, 60);
             float u = 1 - t; return u * u * a + 2 * u * t * mid + t * t * b;
         }
 

@@ -32,6 +32,11 @@ namespace Cloudora.Sandbox
         private float _upsideDownSince = -1;
         private bool _tiltArmed = true;
         private RectTransform _resultButtons;
+        private RectTransform _picker, _pickerButtons;
+        private Text _pickerTitle, _pickerDetail;
+        // Canlı Hava: hava elle seçilir (IWeatherSource; gerçek hava durumu servisi bu fazda yok). Ortak Gök: oyuncu sayısı.
+        private readonly ManualWeatherSource _weather = new();
+        private int _players = 2;
         private readonly Stack<SandboxState> _undo = new();
         private SandboxState _state;
         private int _region, _level, _selected = -1;
@@ -43,6 +48,10 @@ namespace Cloudora.Sandbox
         public SandboxBoardView Board => _board;
         public bool IsIntroOpen => _intro && _intro.IsOpen;
         public bool IsBusy => _busy;
+        public ManualWeatherSource Weather => _weather;
+        public int Players { get => _players; set => _players = Mathf.Clamp(value, 2, 4); }
+        public bool IsPickerOpen => _picker && _picker.gameObject.activeSelf;
+        public SandboxRegion CurrentRegion => SandboxCatalog.RegionIds[_region] == SandboxCatalog.LiveId ? SandboxCatalog.LiveRegion(_weather.Current) : SandboxCatalog.Region(_region);
 
         public static SandboxScreen Create(Canvas canvas, CloudContainerView prefab, GameFeedbackService feedback, Action onExit)
         {
@@ -74,6 +83,7 @@ namespace Cloudora.Sandbox
             _board = SandboxBoardView.Attach(boardRect, _play);
             _board.QueueBelow = true;
             BuildResult();
+            BuildPicker();
             BuildList();
             _intro = SandboxIntro.Create(_safe, _prefab, _animator);
         }
@@ -93,7 +103,7 @@ namespace Cloudora.Sandbox
             bar.anchorMin = bar.anchorMax = new Vector2(0, 0); bar.pivot = new Vector2(0, 0); bar.anchoredPosition = new Vector2(20, 26);
             _undoButton = DesignUI.Button(bar, "Geri Al", 0, 0, 82, 44, Undo);
             DesignUI.Button(bar, "Yeniden Dene", 89, 0, 118, 44, Retry);
-            DesignUI.Button(bar, "Nasıl Oynanır?", 214, 0, 136, 44, () => _intro.Show(SandboxCatalog.Region(_region), null));
+            DesignUI.Button(bar, "Nasıl Oynanır?", 214, 0, 136, 44, () => _intro.Show(CurrentRegion, null));
             // Eğ: ekrandaki düğme (erişilebilirlik için zorunlu) ya da telefonu ters çevirmek.
             var tilt = DesignUI.Rect(_play, "Tilt", 0, 0, 130, 50);
             tilt.anchorMin = tilt.anchorMax = new Vector2(1, 0); tilt.pivot = new Vector2(1, 0); tilt.anchoredPosition = new Vector2(-20, 80);
@@ -112,6 +122,77 @@ namespace Cloudora.Sandbox
             _resultDetail.horizontalOverflow = HorizontalWrapMode.Wrap;
             _resultButtons = DesignUI.Rect(card.transform, "Buttons", 20, 120, 290, 100);
             _result.gameObject.SetActive(false);
+        }
+
+        // Canlı Hava ve Ortak Gök: bölgeye girerken seçim kartı (büyük düğmeler; simge + kısa yazı).
+        private void BuildPicker()
+        {
+            _picker = DesignUI.Screen(_safe, "Sandbox picker");
+            DesignUI.Panel(_picker, "Dim", 0, 0, 390, 1300, "#061725cc", "#061725cc", 0, "#00000000", 0);
+            var card = DesignUI.Panel(_picker, "Card", 24, 220, 342, 330);
+            _pickerTitle = DesignUI.Label(card.transform, "", 16, 20, 310, 34, 24, null, TextAnchor.MiddleCenter);
+            _pickerDetail = DesignUI.Label(card.transform, "", 16, 58, 310, 40, 13, DesignUI.Muted, TextAnchor.MiddleCenter);
+            _pickerDetail.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _pickerButtons = DesignUI.Rect(card.transform, "Choices", 16, 108, 310, 150);
+            DesignUI.Button(card.transform, "Vazgeç", 96, 268, 150, 44, ShowList);
+            _picker.gameObject.SetActive(false);
+        }
+
+        private void OpenPicker(string title, string detail)
+        {
+            for (int i = _pickerButtons.childCount - 1; i >= 0; i--) DesignUI.Remove(_pickerButtons.GetChild(i).gameObject);
+            _pickerTitle.text = title; _pickerDetail.text = detail;
+            _list.gameObject.SetActive(false); _play.gameObject.SetActive(false); _result.gameObject.SetActive(false);
+            _picker.gameObject.SetActive(true); _picker.SetAsLastSibling();
+        }
+
+        public void ShowWeatherPicker(int region, int level)
+        {
+            OpenPicker("Bugün hava nasıl?", "Seçtiğin hava tahtaya bildiğin bir kural ekler.");
+            foreach (LiveWeather w in System.Enum.GetValues(typeof(LiveWeather)))
+            {
+                var weather = w; int k = (int)w;
+                var b = DesignUI.Button(_pickerButtons, LiveWeatherInfo.Name(w), (k % 2) * 160, (k / 2) * 76, 150, 64, () => { _weather.Current = weather; StartLevel(region, level, true); }, k == (int)_weather.Current ? "gold" : "blue");
+                b.name = "Weather " + LiveWeatherInfo.Name(w);
+                var glyph = DesignUI.Rect(b.transform, "Glyph", 10, 16, 32, 32).gameObject.AddComponent<WeatherGlyph>(); glyph.raycastTarget = false;
+                glyph.SetElement(LiveWeatherInfo.Glyph(w));
+                b.GetComponentInChildren<Text>().rectTransform.anchoredPosition += new Vector2(20, 0); // yazı simgenin sağında
+            }
+        }
+
+        public void ShowPlayerPicker(int region, int level)
+        {
+            OpenPicker("Kaç kişi oynayacak?", "Aynı telefonda sırayla oynarsınız. Her oyuncu 3 hamle yapar.");
+            for (int count = 2; count <= 4; count++)
+            {
+                int players = count; float x = (count - 2) * 105;
+                var b = DesignUI.Button(_pickerButtons, $"{count} Kişi", x, 0, 98, 64, () => { Players = players; StartLevel(region, level, true); }, count == _players ? "gold" : "blue");
+                b.name = $"Players {count}";
+                for (int p = 0; p < count; p++)
+                {
+                    var dot = DesignUI.Panel(_pickerButtons, "Player dot", x + 49 - count * 9 + p * 18, 76, 14, 14, "#ffffff", "#ffffff", 7, "#ffffff55", 1);
+                    var col = SandboxBoardView.PlayerColors[p]; dot.Top = col; dot.Bottom = Color.Lerp(col, Color.black, .2f); dot.raycastTarget = false;
+                }
+            }
+        }
+
+        // Liste düğmesi: Canlı Hava'da önce hava, Ortak Gök'te önce oyuncu sayısı seçilir.
+        public void Enter(int region, int level)
+        {
+            if (_busy) return;
+            string id = SandboxCatalog.RegionIds[region];
+            if (id == SandboxCatalog.LiveId) ShowWeatherPicker(region, level);
+            else if (id == SandboxCatalog.CoopId) ShowPlayerPicker(region, level);
+            else StartLevel(region, level, true);
+        }
+
+        private SandboxLevel PlayLevel(int region, int level)
+        {
+            string id = SandboxCatalog.RegionIds[region];
+            if (id == SandboxCatalog.LiveId) return SandboxCatalog.LiveLevel(level, _weather.Current);
+            var data = SandboxCatalog.Level(region, level);
+            if (id != SandboxCatalog.CoopId) return data;
+            return new SandboxLevel { Tubes = data.Tubes, Props = new SandboxProps { Players = _players }, Solution = data.Solution, Seed = data.Seed };
         }
 
         private void BuildList()
@@ -146,7 +227,7 @@ namespace Cloudora.Sandbox
                 for (int l = 0; l < SandboxCatalog.LevelsPerRegion; l++)
                 {
                     int level = l; bool finished = IsDone(r, l); if (finished) done++;
-                    var b = DesignUI.Button(card.transform, (l + 1).ToString(), 16 + l * 50, 40, 42, 32, () => StartLevel(region, level, true), finished ? "green" : "blue");
+                    var b = DesignUI.Button(card.transform, (l + 1).ToString(), 16 + l * 50, 40, 42, 32, () => Enter(region, level), finished ? "green" : "blue");
                     b.name = $"Level {r + 1}-{l + 1}";
                 }
                 DesignUI.Label(card.transform, $"{done}/5", 270, 10, 64, 24, 13, done == 5 ? DesignUI.C("#7ae3c5") : DesignUI.Muted, TextAnchor.MiddleRight);
@@ -166,7 +247,7 @@ namespace Cloudora.Sandbox
             _intro.Close();
             _board.Clear();
             _state = null;
-            _play.gameObject.SetActive(false); _result.gameObject.SetActive(false);
+            _play.gameObject.SetActive(false); _result.gameObject.SetActive(false); _picker.gameObject.SetActive(false);
             _list.gameObject.SetActive(true);
             RebuildList((RectTransform)_list.Find("Viewport/Regions"));
         }
@@ -186,11 +267,11 @@ namespace Cloudora.Sandbox
             if (_busy) return;
             _region = region; _level = level; _selected = -1; _over = false;
             _undo.Clear();
-            _state = SandboxRules.Create(SandboxCatalog.Level(region, level));
-            _list.gameObject.SetActive(false); _result.gameObject.SetActive(false); _play.gameObject.SetActive(true);
+            _state = SandboxRules.Create(PlayLevel(region, level));
+            _list.gameObject.SetActive(false); _result.gameObject.SetActive(false); _picker.gameObject.SetActive(false); _play.gameObject.SetActive(true);
             _board.Build(_state, _prefab, OnTubeClicked);
             _layout.Configure(_state.Config.N, _state.Config.HasBreath ? SandboxRules.BreathMax : SandboxRules.Capacity);
-            var meta = SandboxCatalog.Region(region);
+            var meta = CurrentRegion;
             _title.text = meta.Name;
             _subtitle.text = $"Bölge {region + 1} - Bölüm {level + 1} / {SandboxCatalog.LevelsPerRegion}";
             RefreshRule();
@@ -250,9 +331,19 @@ namespace Cloudora.Sandbox
             else if (Time.unscaledTime - _upsideDownSince >= .3f) { _tiltArmed = false; _upsideDownSince = -1; TryTilt(); }
         }
 
-        private void RefreshRule() => _rule.text = _state != null && _state.Pending
-            ? "Bültenden hava düştü: parlayan tüplerden birine dokunup yerini seç."
-            : SandboxCatalog.Region(_region).Rule;
+        private void RefreshRule()
+        {
+            _rule.color = DesignUI.White;
+            if (_state != null && _state.Pending) _rule.text = "Bültenden hava düştü: parlayan tüplerden birine dokunup yerini seç.";
+            else if (_state != null && _state.Config.Players > 1)
+            {
+                // Ortak Gök: sıra kimdeyse onun renginde yazılır.
+                int p = SandboxRules.CurrentPlayer(_state);
+                _rule.text = $"Sıra {p + 1}. oyuncuda: {SandboxRules.TurnMovesLeft(_state)} hamlen var.";
+                _rule.color = SandboxBoardView.PlayerColors[p];
+            }
+            else _rule.text = CurrentRegion.Rule;
+        }
 
         public void OnTubeClicked(int i)
         {
@@ -299,6 +390,9 @@ namespace Cloudora.Sandbox
             _board.Sync();
             _feedback?.Move();
             PlayEffects(r, b);
+            if (r.Delivered >= 0) yield return _board.ShowDelivery(_state.Config.Basket, _state.Config.Orders[r.Delivered]);
+            if (_state.Config.Players > 1 && SandboxRules.CurrentPlayer(before) != SandboxRules.CurrentPlayer(_state))
+                for (int i = 0; i < _state.Config.N; i++) _board.Pulse(i, SandboxBoardView.PlayerColors[SandboxRules.CurrentPlayer(_state)]);
             var naive = NaivePour(before, a, b, count, type);
             if (naive != null) yield return _board.Settle(b, naive);
             for (int i = 0; i < wasComplete.Length; i++)
@@ -406,9 +500,17 @@ namespace Cloudora.Sandbox
         private void ShowWin()
         {
             bool lastLevel = _level == SandboxCatalog.LevelsPerRegion - 1, lastRegion = _region == SandboxCatalog.RegionCount - 1;
-            Result("Bölüm tamam!", lastLevel ? (lastRegion ? "Bütün bölgeleri denedin. Teşekkürler!" : "Bu bölge bitti. Sıradaki mekaniğe geç.") : $"{SandboxCatalog.Region(_region).Name}: {_level + 1}. bölüm çözüldü.");
+            string detail = lastLevel ? (lastRegion ? "Bütün bölgeleri denedin. Teşekkürler!" : "Bu bölge bitti. Sıradaki mekaniğe geç.") : $"{CurrentRegion.Name}: {_level + 1}. bölüm çözüldü.";
+            if (_state.Config.Players > 1)
+            {
+                // Ortak Gök: birlikte kazanılır; kim kaç tüp tamamladı gösterilir, kazanan seçilmez (Efe'nin kararı).
+                var parts = new List<string>();
+                for (int p = 0; p < _state.Config.Players; p++) parts.Add($"{p + 1}. oyuncu {_state.Scores[p]}");
+                detail = "Birlikte kazandınız! Tamamlanan tüpler: " + string.Join(", ", parts) + ".";
+            }
+            Result(_state.Config.Players > 1 ? "Birlikte başardınız!" : "Bölüm tamam!", detail);
             if (!lastLevel) ResultButton("Sonraki Bölüm", 0, () => StartLevel(_region, _level + 1, false), "gold");
-            else if (!lastRegion) ResultButton("Sonraki Bölge", 0, () => StartLevel(_region + 1, 0, true), "gold");
+            else if (!lastRegion) ResultButton("Sonraki Bölge", 0, () => Enter(_region + 1, 0), "gold");
             ResultButton("Bölgeler", 1, ShowList, "blue");
         }
 

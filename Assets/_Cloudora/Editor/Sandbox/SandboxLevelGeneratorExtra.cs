@@ -24,6 +24,8 @@ namespace Cloudora.Editor.Sandbox
             if (mech == "reaction") return GenerateReactionBackward(diff, seed, r, limit);
             if (mech == "thermo" || mech == "rainbow" || mech == "lightning" || mech == "breath") return GenerateBatch2(mech, diff, seed, r, limit);
             if (mech == "jet" || mech == "tilt" || mech == "solstice" || mech == "seasons") return GenerateBatch3(mech, diff, seed, r, limit);
+            if (mech == "orders") return GenerateOrders(diff, seed, r, limit);
+            if (mech == SandboxCatalog.CoopId) return GenerateCoop(diff, seed, r, limit);
             for (int attempt = 0; attempt < 400; attempt++)
             {
                 var types = Shuffle(Enumerable.Range(0, 6).Select(x => (WeatherType)x).ToList(), r).Take(colors).ToList();
@@ -230,6 +232,149 @@ namespace Cloudora.Editor.Sandbox
             return null;
         }
 
+        // Köylü Siparişleri: siparişteki havalar tahtaya fazladan eklenir (renk sayısı 4'ün katı olmaz), sepet tahtadan çıkarır.
+        private static SandboxLevel GenerateOrders(int diff, int seed, Rng r, int limit)
+        {
+            // 5 renk + 3 siparişte (10 tüp) çözücü saatlerce arıyor: en çok 4 renk, zorluk siparişlerden gelir (Efe, 2026-12-02: "oynayan mantığını anlasın yeter").
+            int colors = Math.Min(ColorCount[diff], 4), count = diff == 0 ? 1 : diff == 1 ? 2 : 3;
+            for (int attempt = 0; attempt < 300; attempt++)
+            {
+                var types = Shuffle(Enumerable.Range(0, 6).Select(x => (WeatherType)x).ToList(), r).Take(colors).ToList();
+                var orders = new List<string>(); var extra = new List<WeatherType>();
+                for (int k = 0; k < count; k++)
+                {
+                    var o = Enumerable.Range(0, 2 + r.Below(2)).Select(_ => types[r.Below(types.Count)]).ToList();
+                    orders.Add(new string(o.Select(SandboxRules.ToCode).ToArray())); extra.AddRange(o);
+                }
+                var pool = Shuffle(types.SelectMany(t => new[] { t, t, t, t }).Concat(extra).ToList(), r);
+                var tubes = new List<List<WeatherType>>();
+                for (int t = 0; t * SandboxRules.Capacity < pool.Count; t++) tubes.Add(pool.Skip(t * SandboxRules.Capacity).Take(SandboxRules.Capacity).ToList());
+                tubes.Add(new List<WeatherType>());
+                var p = new SandboxProps { Basket = tubes.Count, Orders = orders.ToArray() };
+                tubes.Add(new List<WeatherType>()); // sepet en sağda
+                var level = new SandboxLevel { Tubes = tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())).ToArray(), Props = p };
+                var st = SandboxRules.Create(level);
+                if (Enumerable.Range(0, st.Config.N).Any(i => SandboxRules.Complete(st, i))) continue;
+                var sol = SandboxRules.Solve(st, limit);
+                if (sol == null || sol.Count < colors * 2) continue;
+                if (!MechanicMatters(level, "orders", sol)) continue;
+                level.Solution = sol.Count; level.Seed = seed;
+                return level;
+            }
+            return null;
+        }
+
+        // Ortak Gök: kural aynı, tahta ortak. 4 oyuncunun her biri en az bir kez sıra alsın diye çözüm en az CoopMinMoves hamle.
+        public const int CoopMinMoves = 3 * SandboxRules.TurnMoves + 1;
+
+        private static SandboxLevel GenerateCoop(int diff, int seed, Rng r, int limit)
+        {
+            int colors = ColorCount[diff];
+            for (int attempt = 0; attempt < 300; attempt++)
+            {
+                var types = Shuffle(Enumerable.Range(0, 6).Select(x => (WeatherType)x).ToList(), r).Take(colors).ToList();
+                var pool = Shuffle(types.SelectMany(t => new[] { t, t, t, t }).ToList(), r);
+                var tubes = new List<List<WeatherType>>();
+                for (int t = 0; t < colors; t++) tubes.Add(pool.Skip(t * SandboxRules.Capacity).Take(SandboxRules.Capacity).ToList());
+                tubes.Add(new List<WeatherType>()); tubes.Add(new List<WeatherType>());
+                var level = new SandboxLevel { Tubes = tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())).ToArray(), Props = new SandboxProps() };
+                var st = SandboxRules.Create(level);
+                if (Enumerable.Range(0, st.Config.N).Any(i => SandboxRules.Complete(st, i))) continue;
+                var sol = SandboxRules.Solve(st, limit);
+                if (sol == null || sol.Count < Math.Max(colors * 2, CoopMinMoves)) continue;
+                level.Solution = sol.Count; level.Seed = seed;
+                return level;
+            }
+            return null;
+        }
+
+        // Canlı Hava: seçilen hava aynı tahtaya bilinen bir mekaniği ekler (Efe'nin kararı, 2026-11-29):
+        // Güneşli: güneşler buhar olur. Yağmurlu: içinde yağmur olan tüpler çisenti. Karlı: içinde kar olan tüpler kırağı. Rüzgârlı: üreticinin seçtiği bağlar.
+        public static SandboxLevel WithWeather(SandboxLevel plain, LiveWeather weather, int[] windLinks)
+        {
+            var p = CopyProps(plain.Props); var tubes = (string[])plain.Tubes.Clone();
+            int[] With(char ch) { var a = Enumerable.Range(0, tubes.Length).Where(i => tubes[i].IndexOf(ch) >= 0).ToArray(); return a.Length > 0 ? a : null; }
+            switch (weather)
+            {
+                case LiveWeather.Sunny: tubes = tubes.Select(x => x.Replace('a', 'i')).ToArray(); break;
+                case LiveWeather.Rainy: p.Drizzle = With('b'); break;
+                case LiveWeather.Snowy: p.Frost = With('c'); break;
+                case LiveWeather.Windy: p.Links = windLinks; break;
+            }
+            var level = new SandboxLevel { Tubes = tubes, Props = p };
+            var st = SandboxRules.Create(level);
+            level.Tubes = st.Tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())).ToArray(); // buhar üste çıkmış haliyle
+            return level;
+        }
+
+        // Bir temel tahta + 4 hava varyantı. Her varyant çözülebilir olmalı ve havanın mekaniği çözümü değiştirmeli (Efe'nin kararı).
+        private static (SandboxLevel plain, SandboxLevel[] variants) GenerateLive(int diff, int seed, int limit = 250000)
+        {
+            var r = new Rng(seed);
+            // Karlı varyantta kırağı sayaçları durum sayısını büyütüyor: en çok 4 renk; zorluk ikinci rüzgâr bağından gelir.
+            int colors = Math.Min(ColorCount[diff], 4), pairs = diff < 2 ? 1 : 2;
+            for (int attempt = 0; attempt < 200; attempt++)
+            {
+                var must = new List<WeatherType> { WeatherType.Sun, WeatherType.Rain, WeatherType.Snow };
+                var rest = Shuffle(new List<WeatherType> { WeatherType.Wind, WeatherType.Moon, WeatherType.Lightning }, r);
+                var types = must.Concat(rest).Take(colors).ToList();
+                var pool = Shuffle(types.SelectMany(t => new[] { t, t, t, t }).ToList(), r);
+                var tubes = new List<List<WeatherType>>();
+                for (int t = 0; t < colors; t++) tubes.Add(pool.Skip(t * SandboxRules.Capacity).Take(SandboxRules.Capacity).ToList());
+                tubes.Add(new List<WeatherType>()); tubes.Add(new List<WeatherType>());
+                var plain = new SandboxLevel { Tubes = tubes.Select(t => new string(t.Select(SandboxRules.ToCode).ToArray())).ToArray(), Props = new SandboxProps() };
+                var st = SandboxRules.Create(plain);
+                if (Enumerable.Range(0, st.Config.N).Any(i => SandboxRules.FullColour(st, i).HasValue)) continue;
+                var plainSol = SandboxRules.Solve(st, limit);
+                if (plainSol == null || plainSol.Count < colors * 2) continue;
+                var variants = new SandboxLevel[4];
+                foreach (LiveWeather w in Enum.GetValues(typeof(LiveWeather)))
+                {
+                    for (int tryLinks = 0; tryLinks < (w == LiveWeather.Windy ? 8 : 1) && variants[(int)w] == null; tryLinks++)
+                    {
+                        int[] links = null;
+                        if (w == LiveWeather.Windy) links = Shuffle(Enumerable.Range(0, colors).ToList(), r).Take(pairs * 2).ToArray();
+                        var v = WithWeather(plain, w, links);
+                        var vs = SandboxRules.Create(v);
+                        if (Enumerable.Range(0, vs.Config.N).Any(i => SandboxRules.Complete(vs, i))) continue;
+                        var sol = SandboxRules.Solve(vs, limit);
+                        if (sol == null || !ChangesSolution(v, plain, sol)) continue;
+                        v.Solution = sol.Count; v.Seed = seed;
+                        variants[(int)w] = v;
+                    }
+                    if (variants[(int)w] == null) break;
+                }
+                if (variants.Any(v => v == null)) continue;
+                plain.Solution = plainSol.Count; plain.Seed = seed;
+                return (plain, variants);
+            }
+            return (null, null);
+        }
+
+        public static (List<SandboxLevel> plain, List<SandboxLevel>[] variants) RegionLive(int regionNumber)
+        {
+            var result = new List<(int diff, SandboxLevel plain, SandboxLevel[] variants)>();
+            var seen = new HashSet<string>();
+            int seed = regionNumber * 1000;
+            foreach (int diff in Difficulties)
+            {
+                (SandboxLevel plain, SandboxLevel[] variants) found = (null, null);
+                while (found.plain == null)
+                {
+                    seed++;
+                    var candidate = GenerateLive(diff, seed);
+                    if (candidate.plain != null && seen.Add(string.Join("/", candidate.plain.Tubes))) found = candidate;
+                    if (seed > regionNumber * 1000 + 900) throw new InvalidOperationException($"live zorluk {diff}: bölüm bulunamadı");
+                }
+                result.Add((diff, found.plain, found.variants));
+                Debug.Log($"CLOUDORA_SANDBOX_LEVEL {regionNumber} live zorluk {diff}: tohum {seed}, temel {found.plain.Solution}, varyant " + string.Join(", ", found.variants.Select(v => v.Solution)));
+            }
+            var ordered = result.OrderBy(x => x.diff).ThenBy(x => x.plain.Solution).ToList();
+            var byWeather = new List<SandboxLevel>[4];
+            for (int w = 0; w < 4; w++) byWeather[w] = ordered.Select(x => x.variants[w]).ToList();
+            return (ordered.Select(x => x.plain).ToList(), byWeather);
+        }
+
         // Birleşik Kaplar başlangıçta dengede olmalı (ilk hamleden önce akış olmasın).
         private static bool Stable(SandboxState s)
         {
@@ -237,16 +382,19 @@ namespace Cloudora.Editor.Sandbox
             return true;
         }
 
+        public static SandboxProps CopyProps(SandboxProps p) => new()
+        {
+            Dark = p.Dark, Frost = p.Frost, Tornado = p.Tornado, Drizzle = p.Drizzle, Well = p.Well, Thin = p.Thin, Mirror = p.Mirror, Mill = p.Mill,
+            Links = p.Links, Seal = p.Seal, Storm = p.Storm, Drip = p.Drip, Every = p.Every,
+            Pipes = p.Pipes, Reaction = p.Reaction, Queue = p.Queue, QueueEvery = p.QueueEvery, Echo = p.Echo, EchoDelay = p.EchoDelay,
+            Thermo = p.Thermo, RainbowBirth = p.RainbowBirth, LightningChain = p.LightningChain, Breath = p.Breath,
+            JetEvery = p.JetEvery, Tilts = p.Tilts, DayEvery = p.DayEvery, Seasons = p.Seasons,
+            Basket = p.Basket, Orders = p.Orders, Players = p.Players
+        };
+
         public static SandboxProps WithoutMechanic(SandboxProps p, string mech)
         {
-            var q = new SandboxProps
-            {
-                Dark = p.Dark, Frost = p.Frost, Tornado = p.Tornado, Drizzle = p.Drizzle, Well = p.Well, Thin = p.Thin, Mirror = p.Mirror, Mill = p.Mill,
-                Links = p.Links, Seal = p.Seal, Storm = p.Storm, Drip = p.Drip, Every = p.Every,
-                Pipes = p.Pipes, Reaction = p.Reaction, Queue = p.Queue, QueueEvery = p.QueueEvery, Echo = p.Echo, EchoDelay = p.EchoDelay,
-                Thermo = p.Thermo, RainbowBirth = p.RainbowBirth, LightningChain = p.LightningChain, Breath = p.Breath,
-                JetEvery = p.JetEvery, Tilts = p.Tilts, DayEvery = p.DayEvery, Seasons = p.Seasons
-            };
+            var q = CopyProps(p);
             switch (mech)
             {
                 case "pipes": q.Pipes = null; break;
@@ -261,6 +409,7 @@ namespace Cloudora.Editor.Sandbox
                 case "tilt": q.Tilts = 0; break;
                 case "solstice": q.DayEvery = 0; break;
                 case "seasons": q.Seasons = null; break;
+                case "orders": q.Basket = -1; q.Orders = null; break;
                 default: throw new ArgumentException("Bilinmeyen mekanik: " + mech);
             }
             return q;
@@ -288,11 +437,17 @@ namespace Cloudora.Editor.Sandbox
                     "tilt" => res.Tilted,
                     "solstice" => SandboxRules.IsNight(on),
                     "seasons" => res.SeasonDone.Count > 0,
+                    "orders" => res.Delivered >= 0,
                     _ => false
                 };
             }
             if (!happened || !SandboxRules.Solved(on)) return false;
-            var offLevel = new SandboxLevel { Tubes = level.Tubes, Props = WithoutMechanic(level.Props, mech) };
+            return ChangesSolution(level, new SandboxLevel { Tubes = level.Tubes, Props = WithoutMechanic(level.Props, mech) }, sol);
+        }
+
+        // Mekanikli tahtanın çözümü (sol) mekaniksiz tahtada bozuluyor mu, ya da en kısa çözüm değişiyor mu.
+        public static bool ChangesSolution(SandboxLevel level, SandboxLevel offLevel, List<(int from, int to)> sol)
+        {
             var off = SandboxRules.Create(offLevel);
             foreach (var (a, b) in sol)
             {
@@ -343,6 +498,7 @@ namespace Cloudora.Editor.Sandbox
 
         public static void WriteExtra()
         {
+            var live = new List<SandboxLevel>[4];
             var sb = new StringBuilder();
             sb.Append("// <auto-generated>\r\n// Cloudora.Editor.Sandbox.SandboxLevelGenerator.WriteExtra tarafından üretildi. Elle düzenlemeyin.\r\n// </auto-generated>\r\n");
             sb.Append("namespace Cloudora.Sandbox\r\n{\r\n    public static partial class SandboxCatalog\r\n    {\r\n        private static readonly SandboxLevel[][] GeneratedLevelsExtra =\r\n        {\r\n");
@@ -352,7 +508,18 @@ namespace Cloudora.Editor.Sandbox
             for (int region = SandboxCatalog.BaseRegionCount; region < SandboxCatalog.RegionIds.Length; region++)
             {
                 string id = SandboxCatalog.RegionIds[region];
-                var levels = region - SandboxCatalog.BaseRegionCount < keep
+                bool kept = region - SandboxCatalog.BaseRegionCount < keep;
+                List<SandboxLevel> levels;
+                if (id == SandboxCatalog.LiveId)
+                {
+                    if (kept && SandboxCatalog.GeneratedLiveVariants == SandboxCatalog.LevelsPerRegion)
+                    {
+                        levels = Enumerable.Range(0, SandboxCatalog.LevelsPerRegion).Select(l => SandboxCatalog.Level(region, l)).ToList();
+                        for (int w = 0; w < 4; w++) live[w] = Enumerable.Range(0, SandboxCatalog.LevelsPerRegion).Select(l => SandboxCatalog.LiveLevel(l, (LiveWeather)w)).ToList();
+                    }
+                    else (levels, live) = RegionLive(region + 1);
+                }
+                else levels = kept
                     ? Enumerable.Range(0, SandboxCatalog.LevelsPerRegion).Select(l => SandboxCatalog.Level(region, l)).ToList()
                     : RegionExtra(id, region + 1);
                 sb.Append($"            new[] // {region + 1}. {id}\r\n            {{\r\n");
@@ -363,6 +530,18 @@ namespace Cloudora.Editor.Sandbox
                       .Append($", Solution = {level.Solution}, Seed = {level.Seed} }},\r\n");
                 sb.Append("            },\r\n");
                 Debug.Log($"CLOUDORA_SANDBOX_REGION {region + 1} {id}: " + string.Join(", ", levels.Select(l => l.Solution)));
+            }
+            sb.Append("        };\r\n\r\n        // Canlı Hava varyantları: [hava (Güneşli, Yağmurlu, Karlı, Rüzgârlı)][bölüm]\r\n        private static readonly SandboxLevel[][] GeneratedLiveWeather =\r\n        {\r\n");
+            for (int w = 0; w < 4; w++)
+            {
+                sb.Append($"            new[] // {(LiveWeather)w}\r\n            {{\r\n");
+                foreach (var level in live[w] ?? new List<SandboxLevel>())
+                    sb.Append("                new SandboxLevel { Tubes = new[] { ")
+                      .Append(string.Join(", ", level.Tubes.Select(t => "\"" + t + "\"")))
+                      .Append(" }, Props = ").Append(SandboxCodeWriter.Props(level.Props))
+                      .Append($", Solution = {level.Solution}, Seed = {level.Seed} }},\r\n");
+                sb.Append("            },\r\n");
+                if (live[w] != null) Debug.Log($"CLOUDORA_SANDBOX_LIVE {(LiveWeather)w}: " + string.Join(", ", live[w].Select(l => l.Solution)));
             }
             sb.Append("        };\r\n    }\r\n}\r\n");
             File.WriteAllText(ExtraOutputPath, sb.ToString(), new UTF8Encoding(false));
