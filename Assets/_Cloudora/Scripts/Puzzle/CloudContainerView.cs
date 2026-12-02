@@ -228,6 +228,9 @@ namespace Cloudora.Puzzle
                 WeatherType.Moon => new Color(0.56f, 0.49f, 0.95f),
                 WeatherType.Lightning => new Color32(0x25, 0x35, 0x8A, 0xFF),
                 WeatherType.Rainbow => new Color(0.95f, 0.55f, 0.78f),
+                WeatherType.Steam => new Color32(0xE0, 0x66, 0x3A, 0xFF),
+                WeatherType.Sand => new Color32(0xB9, 0x8B, 0x5B, 0xFF),
+                WeatherType.Prism => new Color32(0xD9, 0xD2, 0xF7, 0xFF),
 
                 _ => Color.magenta
             };

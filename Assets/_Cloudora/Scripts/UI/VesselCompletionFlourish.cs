@@ -100,6 +100,7 @@ namespace Cloudora.UI
                 case WeatherType.Moon: LunarEclipse(vh, t, life, reveal); break;
                 case WeatherType.Lightning: Thunder(vh, t, life, reveal); break;
                 case WeatherType.Rainbow: Prism(vh, t, life, reveal); break;
+                case WeatherType.Prism: Prism(vh, t, life, reveal); break;
                 default: Spark(vh, _crown, 18 * reveal, 0, A(accent, life)); break;
             }
             // Tiny ascending embers carry the last light away rather than abruptly disappearing.

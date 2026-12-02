@@ -25,6 +25,7 @@ namespace Cloudora.Puzzle
         private CloudContainerView _selectedCloud;
         private MoveAnimator _moveAnimator;
         private GameFeedbackService _feedback;
+        private Cloudora.Sandbox.SandboxScreen _sandbox;
         private GameplayOverlay _overlay;
         private AdaptiveBoardLayout _boardLayout;
         private WorldScreenController _worldScreen;
@@ -109,7 +110,18 @@ namespace Cloudora.Puzzle
             RestoreFailState();
             _mainMenu = MainMenuController.Create(canvas, _currentLevel.worldId, _currentLevel.levelId, _worldScreen.Toggle,
                 () => _feedback.SoundEnabled, value => { _feedback.SoundEnabled = value; SaveProgress(); },
-                () => _feedback.HapticsEnabled, value => { _feedback.HapticsEnabled = value; SaveProgress(); }, WatchAdForLife);
+                () => _feedback.HapticsEnabled, value => { _feedback.HapticsEnabled = value; SaveProgress(); }, WatchAdForLife,
+                () => _feedback.MusicEnabled, value => _feedback.MusicEnabled = value, OpenTestArea);
+        }
+
+        // Test Alanı (efe-sandbox): ana tahtaya ve ilerlemeye dokunmaz; kapanınca ana menüye döner.
+        private void OpenTestArea()
+        {
+            CancelShuffleSelection();
+            ClearSelection();
+            if (_sandbox == null)
+                _sandbox = Cloudora.Sandbox.SandboxScreen.Create(boardRoot.GetComponentInParent<Canvas>(), cloudPrefab, _feedback, () => _mainMenu?.Show());
+            _sandbox.Open();
         }
 
         private void OnApplicationPause(bool paused)

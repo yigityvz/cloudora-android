@@ -12,6 +12,10 @@
         Wind,
         Moon,
         Lightning,
-        Rainbow
+        Rainbow,
+        // Test Alanı türleri (efe-sandbox): ana 100 bölümde yok; ana çözücünün 3 bitlik kodlamasına sığmaz, ona verilmez.
+        Steam,
+        Sand,
+        Prism
     }
 }

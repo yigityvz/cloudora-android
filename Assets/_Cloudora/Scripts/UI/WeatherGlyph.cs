@@ -20,6 +20,7 @@ namespace Cloudora.UI
         {
             WeatherType.Sun=>new Color32(0x77,0x51,0x20,0xEF),
             WeatherType.Snow=>new Color32(0x20,0x6B,0x82,0xF2),
+            WeatherType.Prism=>new Color32(0x4B,0x3F,0x8A,0xF2),
             _=>new Color32(0xF3,0xFB,0xFF,0xF2)
         };
 
@@ -71,6 +72,20 @@ namespace Cloudora.UI
                     break;
                 case WeatherType.Rainbow:
                     Arc(vh,8.6f,-3.6f);Arc(vh,5.4f,-3.6f);Arc(vh,2.2f,-3.6f);
+                    break;
+                case WeatherType.Steam:
+                    // Three rising wisps: steam always climbs to the top.
+                    for(int i=-1;i<=1;i++)Curve(vh,new(i*5.2f,-8.5f),new(i*5.2f-3.2f,-3.5f),new(i*5.2f+3.2f,1.5f),new(i*5.2f,8.5f));
+                    break;
+                case WeatherType.Sand:
+                    // An hourglass: sand is heavy and sinks to the bottom.
+                    Line(vh,new(-6.5f,9),new(6.5f,9));Line(vh,new(-6.5f,-9),new(6.5f,-9));
+                    Line(vh,new(-5,9),new(5,-9));Line(vh,new(5,9),new(-5,-9));
+                    break;
+                case WeatherType.Prism:
+                    Line(vh,new(-4,8),new(4,8));Line(vh,new(4,8),new(7.5f,3));Line(vh,new(7.5f,3),new(0,-9));
+                    Line(vh,new(0,-9),new(-7.5f,3));Line(vh,new(-7.5f,3),new(-4,8));Line(vh,new(-7.5f,3),new(7.5f,3));
+                    Line(vh,new(-2.3f,3),new(0,-9));Line(vh,new(2.3f,3),new(0,-9));
                     break;
                 default:
                     Line(vh,new(0,8.5f),new(6.5f,0));Line(vh,new(6.5f,0),new(0,-8.5f));Line(vh,new(0,-8.5f),new(-6.5f,0));Line(vh,new(-6.5f,0),new(0,8.5f));

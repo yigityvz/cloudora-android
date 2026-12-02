@@ -4,6 +4,36 @@ Claude Code tarafından bu projede yapılan her işlemin kaydı. En yeni kayıt 
 
 ---
 
+## 2026-12-02 03:27 +03 — Efe: efe-sandbox push edildi (efe-test-alani), PR #3 → cloudora-efe
+- Son test EditMode 265 / 263 / 0 / 2, oynanış kaydı 34/34. Cihaz test APK'sı derlendi (repoda değil). Ayrıntı: `EfeRelease.md` (2026-12-02 03:27 +03). Efe projeden ayrıldı; açık kararlar ekibin.
+
+## 2026-12-02 02:45 +03 — Efe: Test Alanı bölge 29-31, Test Alanı tamam (dal efe-sandbox)
+- Köylü Siparişleri, Canlı Hava (4 hava × 5 varyant), Ortak Gök; Test Alanı artık 31 bölge × 5 bölüm. Ayrıntı: `EfeRelease.md` (2026-12-02 02:45 +03), plan: `Docs/TEST_ALANI_PLANI.md`, ekip özeti: `Docs/GUNCEL_DURUM.md` "Efe dalları".
+- Değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde; ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 265 / 263 / 0 / 2. Push yok.
+
+## 2026-11-29 17:12 +03 — Efe: Test Alanı bölge 25-28 (dal efe-sandbox)
+- Jet Akımı, Eğ, Gün Dönümü, Mevsim Takvimi; 20 bölüm. Ayrıntı: `EfeRelease.md` (2026-11-29 17:12 +03), plan: `Docs/TEST_ALANI_PLANI.md`.
+- Değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde; ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 256 / 254 / 0 / 2. Push yok.
+
+## 2026-11-28 18:04 +03 — Efe: Test Alanı bölge 21-24 (dal efe-sandbox)
+- Termometre Bulutu, Gökkuşağı Doğumu, Şimşek Zinciri, Nefes Alan Bulut; 20 bölüm. Ayrıntı: `EfeRelease.md` (2026-11-28 18:04 +03), plan: `Docs/TEST_ALANI_PLANI.md`.
+- Değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde; ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 249 / 247 / 0 / 2. Push yok.
+
+## 2026-11-28 12:56 +03 — Efe: Test Alanı oynanış denetimi (dal efe-sandbox)
+- Bölge 1-20 Play Mode'da oyuncu gibi oynatılıp görüntüyle incelendi. Tamamlanmış tüp artık kilitli (ana oyunla aynı), prizma tepede başlar, buhar/kum yerine giderken görünür, rozetler simgeli. 8 Test Alanı bölümü yeniden üretildi.
+- Ayrıntı: `EfeRelease.md` (2026-11-28 12:56 +03). Ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 240 / 238 / 0 / 2. Push yok.
+
+## 2026-11-28 10:58 +03 — Efe: Test Alanı bölge 17-20 (dal efe-sandbox)
+- Birleşik Kaplar, Erime Tepkimesi, Hava Durumu Bülteni, Yankı; 20 bölüm, ayrı üretilmiş dosyada. Ayrıntı: `EfeRelease.md` (2026-11-28 10:58 +03), plan: `Docs/TEST_ALANI_PLANI.md`.
+- Ortak koda dokunuş yok: değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde. Ana kampanya, çözücü, ekonomi ve kayıt şeması aynı.
+- Doğrulama: EditMode 237 / 236 / 0 / 1 (bugün, grafikli). APK ve cihaz denenmedi. Push yok.
+
+## 2026-11-27 03:04 +03 — Efe: Test Alanı (dal efe-sandbox)
+- **Kullanıcı (Efe):** v4.5.0 sunumundaki mekanikler ayrı bir deneme alanında; ana oyunun algoritması ve 1–100 değişmeden. Dallar: `efe-prod` (v4.1 + ses/müzik), `efe-sandbox` (+ Test Alanı).
+- Ayrıntılı kayıt: `EfeRelease.md` (2026-11-27 03:04 +03). Plan: `Docs/TEST_ALANI_PLANI.md`.
+- Ortak koda dokunuş: `WeatherType` +Steam/Sand/Prism ve bunların rengi, sembolü, uçuş ve tamamlama efekti; `MainMenuController` isteğe bağlı Test Alanı düğmesi; `PuzzleController` yalnızca düğmeyi ekrana bağlar. `PuzzleSolver`, `V41LevelBuilder`, `V3LevelData.Generated.cs`, ekonomi, can, kayıt şeması 2 değişmedi.
+- Doğrulama: EditMode 225 / 224 / 0 / 1 (bugün, grafikli). APK ve cihaz denenmedi. Push yok.
+
 ## 2026-11-24 16:10 +03 — Bahadır v4.1 tabanının ekip main dalına alınması
 - **Kullanıcı:** “bahadırın dalı son güncel sürüm ona göre düzenleyip ... maine”. Kaynak `cloudora-bahadir@5a838a104cdce93e342c353c930288e08099ceab`, hedef `yigityvz/cloudora-android/main`; force yok, iOS/Bahadır/Yiğit dallarında oyun değişikliği yok.
 - Ekip/Claude Code giriş yönergesi, aşamalı öğrenme rotası, güncel sözleşme, tam dosya envanteri, gelecek fikir ayrımı ve salt okunur kaynak doğrulaması eklendi. README/hafıza güncel tabana göre düzenlendi; eski karşılaştırma tarihsel olarak işaretlendi.

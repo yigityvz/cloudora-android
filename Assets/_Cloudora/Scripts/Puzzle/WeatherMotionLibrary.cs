@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Cloudora.Puzzle
 {
-    public enum WeatherMotionStyle { Essence, Sun, Rain, Snow, Wind, Moon, Lightning, Rainbow }
+    public enum WeatherMotionStyle { Essence, Sun, Rain, Snow, Wind, Moon, Lightning, Rainbow, Steam, Sand, Prism }
 
     [Serializable]
     public struct WeatherMotionProfile
@@ -39,6 +39,9 @@ namespace Cloudora.Puzzle
                 case WeatherType.Moon: p.Style = WeatherMotionStyle.Moon; p.FlightSeconds = .72f; break;
                 case WeatherType.Lightning: p.Style = WeatherMotionStyle.Lightning; p.FlightSeconds = .48f; p.Drift = 0; break;
                 case WeatherType.Rainbow: p.Style = WeatherMotionStyle.Rainbow; p.FlightSeconds = .76f; p.ArcHeight = 44; break;
+                case WeatherType.Steam: p.Style = WeatherMotionStyle.Steam; p.FlightSeconds = .70f; p.ArcHeight = 52; p.Drift = .8f; break;
+                case WeatherType.Sand: p.Style = WeatherMotionStyle.Sand; p.FlightSeconds = .52f; p.ArcHeight = 28; p.Drift = .1f; break;
+                case WeatherType.Prism: p.Style = WeatherMotionStyle.Prism; p.FlightSeconds = .72f; p.ArcHeight = 44; break;
                 default: p.Style = WeatherMotionStyle.Essence; break;
             }
             return p;
