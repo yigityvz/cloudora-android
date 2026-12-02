@@ -4,7 +4,7 @@ Efe'nin ayrı çalışma kopyasında (dal `efe-ses`, taban `main@072606c`) yapı
 
 ---
 
-## 2026-12-02 03:35 +03 — Son test, push, birleştirme isteği, APK ve masaüstü paketi
+## 2026-12-02 03:27 +03 — Son test, push, birleştirme isteği, APK ve masaüstü paketi
 - **Kullanıcı:** "unity testlerini yap (ses gelmesin); projeden kovulduk, kalan kararları ekip verecek; sadece mekanikler çalışıyor mu, anlaşılabilir mi test et; çalışıyorsa cloudora-efe'ye merge isteği gönder; bütün dosyaları ve APK'yı masaüstüne 'efe test' adıyla koy ve ziple".
 - **Testler (batch, ses yok):** tam EditMode 265 / 263 / 0 / 2. Oynanış kaydı 34/34 çözüldü, exception yok; 31 bölgenin hepsinde açılış cümlesi ve adım adım anlatım var (`Logs/SandboxPlaytest/oynanis.txt`).
 - **Push:** `efe-sandbox` → `origin` `efe-test-alani` (kullanıcının açık isteğiyle; 91 LFS nesnesi yüklendi). `cloudora-efe` = `072606c`, yani dal çakışmasız ileri birleşir.

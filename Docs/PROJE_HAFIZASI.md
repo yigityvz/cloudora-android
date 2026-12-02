@@ -2,7 +2,7 @@
 
 ## 0B. Efe dalları — 2026-12-02 02:45 +03
 
-- Ekip `main`'i (`072606c`) üzerinde Efe'nin iki dalı var; `efe-sandbox` 2026-12-02 03:35 +03'te `efe-test-alani` olarak push edildi, `cloudora-efe`'ye PR #3 açık: `efe-prod` (`50ada11`: v4.1 + ses efektleri, döngülü müzik, Ayarlar'da SES bölümü) ve `efe-sandbox` (`efe-prod` + ana menüde **Test Alanı**: 31 bölge × 5 bölüm, kendi kural modeli `Scripts/Sandbox`).
+- Ekip `main`'i (`072606c`) üzerinde Efe'nin iki dalı var; `efe-sandbox` 2026-12-02 03:27 +03'te `efe-test-alani` olarak push edildi, `cloudora-efe`'ye PR #3 açık: `efe-prod` (`50ada11`: v4.1 + ses efektleri, döngülü müzik, Ayarlar'da SES bölümü) ve `efe-sandbox` (`efe-prod` + ana menüde **Test Alanı**: 31 bölge × 5 bölüm, kendi kural modeli `Scripts/Sandbox`).
 - Güncel özet, sınırlar, kararlar, kanıt ve açık konular: [GUNCEL_DURUM](GUNCEL_DURUM.md) "Efe dalları". Plan ve parti kararları: [TEST_ALANI_PLANI](TEST_ALANI_PLANI.md). İşlem kaydı: `EfeRelease.md`.
 - Test Alanı ana kampanyayı, çözücüyü, ekonomiyi, canları, kayıt şeması 2'yi ve ilk 100 bölümü değiştirmez. Üretilmiş Test Alanı verisi elle düzenlenmez. Son kanıt: EditMode 265 / 263 / 0 / 2; elle oynama, APK, cihaz yapılmadı.
 - Efe projeden ayrıldı; açık kararlar (mekaniklerin `efe-prod`'a taşınması, Prizma anlatım cümlesi) ekibin. Commit yazar adı yer tutucu (`Adın Soyadın`).

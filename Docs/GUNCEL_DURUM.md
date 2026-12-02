@@ -4,7 +4,7 @@
 
 ## Efe dalları (güncelleme: 2026-12-02 02:45 +03)
 
-Efe'nin çalışma dalları; ekip `main`'inden (`072606c`, Bahadır v4.1 tabanı) açıldı. **2026-12-02 03:35 +03:** `efe-sandbox` (ses + Test Alanı, `efe-prod`'u da içerir) Efe'nin isteğiyle `efe-test-alani` adıyla push edildi ve `cloudora-efe` dalına birleştirme isteği açıldı: PR #3. Efe artık projede değil; kalan kararları ekibin kalan üyeleri verir. Commit'lerde yazar adı yer tutucudur (`Adın Soyadın`), geçmiş değiştirilmedi.
+Efe'nin çalışma dalları; ekip `main`'inden (`072606c`, Bahadır v4.1 tabanı) açıldı. **2026-12-02 03:27 +03:** `efe-sandbox` (ses + Test Alanı, `efe-prod`'u da içerir) Efe'nin isteğiyle `efe-test-alani` adıyla push edildi ve `cloudora-efe` dalına birleştirme isteği açıldı: PR #3. Efe artık projede değil; kalan kararları ekibin kalan üyeleri verir. Commit'lerde yazar adı yer tutucudur (`Adın Soyadın`), geçmiş değiştirilmedi.
 
 | Dal | Uç | İçerik |
 |---|---|---|
