@@ -4,6 +4,15 @@ Efe'nin ayrı çalışma kopyasında (dal `efe-ses`, taban `main@072606c`) yapı
 
 ---
 
+## 2026-12-02 03:35 +03 — Son test, push, birleştirme isteği, APK ve masaüstü paketi
+- **Kullanıcı:** "unity testlerini yap (ses gelmesin); projeden kovulduk, kalan kararları ekip verecek; sadece mekanikler çalışıyor mu, anlaşılabilir mi test et; çalışıyorsa cloudora-efe'ye merge isteği gönder; bütün dosyaları ve APK'yı masaüstüne 'efe test' adıyla koy ve ziple".
+- **Testler (batch, ses yok):** tam EditMode 265 / 263 / 0 / 2. Oynanış kaydı 34/34 çözüldü, exception yok; 31 bölgenin hepsinde açılış cümlesi ve adım adım anlatım var (`Logs/SandboxPlaytest/oynanis.txt`).
+- **Push:** `efe-sandbox` → `origin` `efe-test-alani` (kullanıcının açık isteğiyle; 91 LFS nesnesi yüklendi). `cloudora-efe` = `072606c`, yani dal çakışmasız ileri birleşir.
+- **Birleştirme isteği:** PR #3 `efe-test-alani` → `cloudora-efe` (GitHub API, Git Credential Manager kimliğiyle).
+- **APK:** `BuildDeviceQaApk` + `CLOUDORA_DEV_APP_ID=com.yigityvz.cloudora.efetest`, `CLOUDORA_DEV_PRODUCT_NAME="Cloudora Efe Test"` → `Builds/Android/Cloudora-Efe-Test.apk` (73.168.281 bayt, 0 hata, 5 uyarı). Derleme `ProjectSettings.asset`'te yalnızca satır sonu boşluğu değiştirdi; geri alındı. Kurulup oynanmadı.
+- **Masaüstü:** `Cloudora_Efe_Test_2026-12-02` (Proje kopyası, git geçmişi dahil; Library/Logs/Temp/UserSettings/Builds hariç; `Assets` 498/498 dosya; APK hash eşit; OKUBENI.txt) ve aynı adla zip.
+- **Belgeler:** GUNCEL_DURUM ve PROJE_HAFIZASI'ndaki "push edilmedi" ifadeleri düzeltildi; açık kararlar artık ekibin.
+
 ## 2026-12-02 02:45 +03 — Test Alanı Parti 4: bölge 29-31 (dal efe-sandbox; commit yerel, push yok)
 - **Kullanıcı:** "unity çalıştır testleri yap sonra part 4 e geç"; ardından "tamamını bitir, loglamaları ve karşı tarafın Claude'unun okuyacağı dosyayı da eksiksiz tamamla".
 - **Ön kontrol:** tam EditMode 256 / 254 / 0 / 2; batch Unity ayar dosyalarını değiştirmedi.

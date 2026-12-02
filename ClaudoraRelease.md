@@ -4,6 +4,9 @@ Claude Code tarafından bu projede yapılan her işlemin kaydı. En yeni kayıt 
 
 ---
 
+## 2026-12-02 03:35 +03 — Efe: efe-sandbox push edildi (efe-test-alani), PR #3 → cloudora-efe
+- Son test EditMode 265 / 263 / 0 / 2, oynanış kaydı 34/34. Cihaz test APK'sı derlendi (repoda değil). Ayrıntı: `EfeRelease.md` (2026-12-02 03:35 +03). Efe projeden ayrıldı; açık kararlar ekibin.
+
 ## 2026-12-02 02:45 +03 — Efe: Test Alanı bölge 29-31, Test Alanı tamam (dal efe-sandbox)
 - Köylü Siparişleri, Canlı Hava (4 hava × 5 varyant), Ortak Gök; Test Alanı artık 31 bölge × 5 bölüm. Ayrıntı: `EfeRelease.md` (2026-12-02 02:45 +03), plan: `Docs/TEST_ALANI_PLANI.md`, ekip özeti: `Docs/GUNCEL_DURUM.md` "Efe dalları".
 - Değişiklikler `Scripts/Sandbox`, `Editor/Sandbox` ve testlerde; ana kampanya, çözücü, ekonomi, kayıt şeması aynı. EditMode 265 / 263 / 0 / 2. Push yok.
